@@ -19,7 +19,7 @@ from pathlib import Path
 from agent.data import generate
 from agent.orchestrator import answer_part
 from agent.tools import calculate_runway
-from agent.verify import check_answer, direction_conflicts, find_numbers
+from agent.verify import _cash_conflicts, _parts, check_answer, find_numbers
 
 from .truth import ANSWER, CLARIFY, OUT, Fact, Question, build
 
@@ -36,7 +36,10 @@ WORDS = {"one": 1, "two": 2, "ten": 10, "single": 1}
 
 def rename(obj):
     if isinstance(obj, dict):
-        return {OLD_NAMES.get(k, k): rename(v) for k, v in obj.items()}
+        new = {OLD_NAMES.get(k, k): rename(v) for k, v in obj.items()}
+        if new.get("monthly_cash_loss") is not None and "cash_direction" not in new and "cash_balance" in new:
+            new["cash_direction"] = "losing cash" if new["monthly_cash_loss"] > 0 else "gaining cash"
+        return new
     return [rename(x) for x in obj] if isinstance(obj, list) else obj
 
 
@@ -81,7 +84,7 @@ def grade(q: Question, run: dict) -> tuple[bool, str]:
     opening = re.match(r"\W*(yes|no)\b", text, re.I)
     if q.yes_no and opening and opening[1].lower() != q.yes_no:
         return False, f"opens with {opening[1]}, right is {q.yes_no}"
-    if q.direction == "losing" and (not LOSING.search(text) or direction_conflicts(text, rename(run["tool_log"]), CURRENT)):
+    if q.direction == "losing" and (not LOSING.search(text) or _cash_conflicts(text, _parts(rename(run["tool_log"])) + [CURRENT])):
         return False, "does not say that cash is being lost, or says the opposite"
     if q.direction == "gaining" and not GAINING.search(text):
         return False, "does not say that cash is gained"
@@ -98,7 +101,8 @@ def grade_run(name: str, show: bool) -> dict:
         first = (run.get("check") or {}).get("first_draft") or {}
         rows.append({
             "id": q.id, "split": q.split, "group": q.group, "question": q.text, "right": right, "why_not": why,
-            "unmatched": [u["text"] for u in check["unmatched"]],
+            "unmatched": [u["text"] for u in check["unmatched"] if u["kind"] != "date"],
+            "unmatched_dates": [u["text"] for u in check["unmatched"] if u["kind"] == "date"],
             "direction_conflicts": check["direction_conflicts"],
             "assumptions": [u["text"] for u in check["assumptions"]],
             "draft_sent_back": first.get("ok") is False,
@@ -117,6 +121,7 @@ def grade_run(name: str, show: bool) -> dict:
         return {
             "questions": len(part), "right": sum(r["right"] for r in part),
             "with_unmatched_number": sum(bool(r["unmatched"]) for r in part),
+            "with_unmatched_date": sum(bool(r["unmatched_dates"]) for r in part),
             "with_wrong_direction": sum(bool(r["direction_conflicts"]) for r in part),
             "first_draft_sent_back": sum(r["draft_sent_back"] for r in part),
             "judge": {v: sum(r["judge"] == v for r in judged) for v in ("PASS", "PARTIAL", "FAIL")},

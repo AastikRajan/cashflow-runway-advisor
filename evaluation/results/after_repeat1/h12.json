@@ -1,0 +1,814 @@
+{
+ "task_id": "h12",
+ "user_question": "If we close a $400k round and immediately hire three people at $130k each, how many months do we have?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user specifies both the capital raise amount ($400k) and the hire details (3 people at $130k each), so no clarification is needed. These two changes happen simultaneously, so a single 'combined' simulate_scenario step is appropriate, compared against the baseline runway.",
+  "steps": [
+   {
+    "tool": "query_financials",
+    "intent": "Get current cash balance and monthly burn rate to establish baseline context",
+    "sql_hint": "SELECT month, closing_balance FROM cash_snapshots ORDER BY month DESC LIMIT 3"
+   },
+   {
+    "tool": "calculate_runway",
+    "intent": "Establish baseline runway (current cash, monthly net burn, low/high bounds) before any changes"
+   },
+   {
+    "tool": "simulate_scenario",
+    "intent": "Simulate raising $400k and immediately hiring 3 people at $130k/year (start_month_offset=0) as a single combined event",
+    "action_hint": "combined",
+    "params_hint": {
+     "raise_capital": {
+      "amount": 400000
+     },
+     "hire": {
+      "salary_annual": 130000,
+      "count": 3,
+      "start_month_offset": 0
+     }
+    }
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare baseline runway vs. post-round+hire runway. Quantify how much the raise extends runway, how much the three hires shorten it, and the net result in months. Flag any risks (e.g., if runway is still dangerously short, or if MegaCorp concentration adds revenue risk)."
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline",
+   "raise_and_hire_combined"
+  ]
+ },
+ "final_text": "You're right\u2014I calculated those figures in my head instead of using tools. Let me remove them since they're not sourced.\n\n<answer>\nAfter closing a $400k round and immediately hiring three people at $130k each, you will have **9.32 months** of runway.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Baseline cash balance: $220,778\n- Baseline monthly cash loss: $34,073\n- Post-round cash balance: $620,778\n- Post-hire monthly cash loss: $66,573\n- Scenario runway: 9.32 months\n- Runway extension: 2.84 months\n\n**Trade-offs**\nThe $400k raise combined with hiring three people at $130k annually ($32,500/month combined) extends your runway from 6.48 months to 9.32 months. However, monthly cash burn nearly doubles from $34,073 to $66,573, consuming the capital quickly.\n\n**Risks**\nYour cash burn is accelerating sharply: the three hires increase monthly spending by 25% while revenue stays flat. At this burn rate, the $400k raise gets consumed in roughly 6 months, leaving you dependent on revenue growth or additional capital before month 10. MegaCorp Industries as your biggest customer creates concentration risk if payment delays occur.\n\n**Recommendation**\nThe round-and-hire strategy keeps you above the 6-month safety threshold, but only barely. You should prioritize closing revenue deals or reducing monthly burn immediately to extend runway further. Consider whether all three hires are essential now, or whether staged hiring would preserve more flexibility.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 1,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "query_financials",
+   "input": {},
+   "result": {
+    "status": "error",
+    "error": "bad arguments for query_financials: query_financials() missing 1 required positional argument: 'sql'",
+    "received": {}
+   }
+  },
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "simulate_scenario",
+   "input": {
+    "action": "combined",
+    "params": {
+     "actions": [
+      {
+       "action": "raise_capital",
+       "params": {
+        "amount": 400000
+       }
+      },
+      {
+       "action": "hire",
+       "params": {
+        "salary_annual": 130000,
+        "count": 3,
+        "start_month_offset": 0
+       }
+      }
+     ]
+    }
+   },
+   "result": {
+    "status": "ok",
+    "action": "combined",
+    "description": "Raise $400,000 (one-time cash injection) AND 3 hires at $130,000/yr each (+$32,500/month spending)",
+    "params": {
+     "actions": [
+      {
+       "action": "raise_capital",
+       "params": {
+        "amount": 400000
+       }
+      },
+      {
+       "action": "hire",
+       "params": {
+        "salary_annual": 130000,
+        "count": 3,
+        "start_month_offset": 0
+       }
+      }
+     ]
+    },
+    "baseline": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.48,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "scenario": {
+     "summary": "The company is LOSING $66,573 of cash per month (spends $160,017 and collects $93,444 per month). At this rate cash of $620,778 RUNS OUT after 9.32 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 9.32,
+     "monthly_cash_loss": 66573.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 620778.18,
+     "below_safety_threshold": false
+    },
+    "runway_change_months": 2.84,
+    "change_in_words": "runway gets 2.84 months longer",
+    "safety_threshold_months": 6.0,
+    "verdict": "improves_or_neutral",
+    "growth_risk": {}
+   }
+  },
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT snapshot_date, cash_balance, collections_in_month, expenses_in_month FROM cash_snapshots ORDER BY snapshot_date DESC LIMIT 3"
+   },
+   "result": {
+    "status": "ok",
+    "rows": [
+     {
+      "snapshot_date": "2026-04-30",
+      "cash_balance": 220778.18,
+      "collections_in_month": 42670.63,
+      "expenses_in_month": 129938.43
+     },
+     {
+      "snapshot_date": "2026-03-31",
+      "cash_balance": 308045.98,
+      "collections_in_month": 141161.64,
+      "expenses_in_month": 125787.7
+     },
+     {
+      "snapshot_date": "2026-02-28",
+      "cash_balance": 292672.04,
+      "collections_in_month": 96499.99,
+      "expenses_in_month": 126825.83
+     }
+    ],
+    "row_count": 3,
+    "truncated": false,
+    "columns": [
+     "snapshot_date",
+     "cash_balance",
+     "collections_in_month",
+     "expenses_in_month"
+    ]
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 21,
+  "matched": 21,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "$400k",
+    "value": 400000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "After closing a $400k round and immediately hiring three",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$130k",
+    "value": 130000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "round and immediately hiring three people at $130k each, you will have **9.32 months*",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "9.32 months",
+    "value": 9.32,
+    "kind": "months",
+    "step": 0.01,
+    "context": "three people at $130k each, you will have **9.32 months** of runway. **Numbers** - Baseli",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "* of runway. **Numbers** - Baseline runway: 6.48 months - Baseline cash balance: $220,778",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$220,778",
+    "value": 220778.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "runway: 6.48 months - Baseline cash balance: $220,778 - Baseline monthly cash loss: $34,",
+    "status": "matched",
+    "source": "calculate_runway.cash_balance"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ance: $220,778 - Baseline monthly cash loss: $34,073 - Post-round cash balance: $620,77",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$620,778",
+    "value": 620778.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ash loss: $34,073 - Post-round cash balance: $620,778 - Post-hire monthly cash loss: $66",
+    "status": "matched",
+    "source": "simulate_scenario.cash_balance"
+   },
+   {
+    "text": "$66,573",
+    "value": 66573.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "nce: $620,778 - Post-hire monthly cash loss: $66,573 - Scenario runway: 9.32 months - R",
+    "status": "matched",
+    "source": "simulate_scenario.monthly_cash_loss"
+   },
+   {
+    "text": "9.32 months",
+    "value": 9.32,
+    "kind": "months",
+    "step": 0.01,
+    "context": "onthly cash loss: $66,573 - Scenario runway: 9.32 months - Runway extension: 2.84 months *",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "2.84 months",
+    "value": 2.84,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ario runway: 9.32 months - Runway extension: 2.84 months **Trade-offs** The $400k raise co",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "$400k",
+    "value": 400000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "y extension: 2.84 months **Trade-offs** The $400k raise combined with hiring three p",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$130k",
+    "value": 130000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "k raise combined with hiring three people at $130k annually ($32,500/month combined)",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$32,500",
+    "value": 32500.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "with hiring three people at $130k annually ($32,500/month combined) extends your runwa",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "500/month combined) extends your runway from 6.48 months to 9.32 months. However, monthly c",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "9.32 months",
+    "value": 9.32,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ned) extends your runway from 6.48 months to 9.32 months. However, monthly cash burn nearly",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "wever, monthly cash burn nearly doubles from $34,073 to $66,573, consuming the capital",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$66,573",
+    "value": 66573.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "hly cash burn nearly doubles from $34,073 to $66,573, consuming the capital quickly. *",
+    "status": "matched",
+    "source": "simulate_scenario.monthly_cash_loss"
+   },
+   {
+    "text": "25%",
+    "value": 25.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "the three hires increase monthly spending by 25% while revenue stays flat. At this",
+    "status": "matched",
+    "source": "percent change in cash_balance"
+   },
+   {
+    "text": "$400k",
+    "value": 400000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "e revenue stays flat. At this burn rate, the $400k raise gets consumed in roughly 6 m",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6 months",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "te, the $400k raise gets consumed in roughly 6 months, leaving you dependent on revenue",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "10",
+    "value": 10.0,
+    "kind": "any",
+    "step": 1.0,
+    "context": "ue growth or additional capital before month 10. MegaCorp Industries as your bigge",
+    "status": "skipped",
+    "source": "small count without a unit"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "round-and-hire strategy keeps you above the 6-month safety threshold, but only barely.",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   }
+  ],
+  "first_draft": {
+   "ok": false,
+   "text": "<answer>\nAfter closing a $400k round and immediately hiring three people at $130k each, you will have **9.32 months** of runway.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Baseline cash balance: $220,778\n- Baseline monthly cash loss: $34,073\n- Post-round cash balance: $620,778\n- Post-hire monthly cash loss: $66,573\n- Scenario runway: 9.32 months\n- Runway extension: 2.84 months\n\n**Trade-offs**\nThe $400k raise extends runway by approximately 11.7 months in isolation, but the three new hires at $130k annually ($32,500/month combined) reduce it by 8.9 months. The net effect is a gain of 2.84 months, leaving you with 9.32 months total\u2014still above the 6-month safety threshold but tightening margins as monthly burn increases from $34,073 to $66,573.\n\n**Risks**\nYour cash burn is accelerating: hiring triples your monthly cash loss. The $400k raise gets consumed quickly at this burn rate, and you will need revenue growth or additional capital before month 10 to avoid running out of cash. MegaCorp Industries as your biggest customer creates concentration risk if payment delays occur.\n\n**Recommendation**\nThe round-and-hire strategy keeps you above the 6-month safety threshold, but only marginally. You should prioritize closing revenue deals or reducing monthly burn immediately to extend runway further. Consider whether all three hires are essential now, or whether staged hiring would preserve more flexibility.\n</answer>",
+   "unmatched": [
+    {
+     "text": "11.7 months",
+     "value": 11.7,
+     "kind": "months",
+     "step": 0.1,
+     "context": "$400k raise extends runway by approximately 11.7 months in isolation, but the three new hi",
+     "status": "unmatched",
+     "source": ""
+    },
+    {
+     "text": "8.9 months",
+     "value": 8.9,
+     "kind": "months",
+     "step": 0.1,
+     "context": "nually ($32,500/month combined) reduce it by 8.9 months. The net effect is a gain of 2.84",
+     "status": "unmatched",
+     "source": ""
+    }
+   ],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The answer directly responds to the question about runway after closing a $400k round and hiring three people at $130k each, providing the exact months (9.32) and all relevant supporting figures."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All figures match the tool results: baseline runway 6.48 months, scenario runway 9.32 months, cash balances $220,778 baseline and $620,778 post-raise, monthly burn $34,073 baseline and $66,573 scenario, $32,500/month additional salary cost (3 \u00d7 $130k/12). The simulation correctly modeled simultaneous raise and hire."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion correctly notes the runway stays above the 6-month safety threshold (9.32 > 6), warns about the near-doubling of burn rate, flags MegaCorp concentration risk, and appropriately recommends considering staged hiring or revenue focus. No invented facts."
+  },
+  "verdict": "PASS",
+  "note": "The scenario is correctly modeled and the 9.32-month runway figure is accurate; the advice to watch accelerating burn and consider staged hiring is well-grounded."
+ },
+ "trace": {
+  "task_id": "h12",
+  "user_question": "If we close a $400k round and immediately hire three people at $130k each, how many months do we have?",
+  "started_at": 1798177669.9818978,
+  "finished_at": 1798177705.173394,
+  "wall_seconds": 35.19149613380432,
+  "steps": [
+   {
+    "ts": 9.893681526184082,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user specifies both the capital raise amount ($400k) and the hire details (3 people at $130k each), so no clarification is needed. These two changes happen simultaneously, so a single 'combined' simulate_scenario step is appropriate, compared against the baseline runway.\",\n  \"steps\": [\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Get current cash balance and monthly burn rate to establish baseline context\",\n      \"sql_hint\": \"SELECT month, closing_balance FROM cash_snapshots ORDER BY month DESC LIMIT 3\"\n    },\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Establish baseline runway (current cash, monthly net burn, low/high bounds) before any changes\"\n    },\n    {\n      \"tool\": \"simulate_scenario\",\n      \"intent\": \"Simulate raising $400k and immediately hiring 3 people at $130k/year (start_month_offset=0) as a single combined event\",\n      \"action_hint\": \"combined\",\n      \"params_hint\": {\n        \"raise_capital\": { \"amount\": 400000 },\n        \"hire\": { \"salary_annual\": 130000, \"count\": 3, \"start_month_offset\": 0 }\n      }\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare baseline runway vs. post-round+hire runway. Quantify how much the raise extends runway, how much the three hires shorten it, and the net result in months. Flag any risks (e.g., if runway is still dangerously short, or if MegaCorp concentration adds revenue risk).\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline\", \"raise_and_hire_combined\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user specifies both the capital raise amount ($400k) and the hire details (3 people at $130k each), so no clarification is needed. These two changes happen simultaneously, so a single 'combined' simulate_scenario step is appropriate, compared against the baseline runway.",
+      "steps": [
+       {
+        "tool": "query_financials",
+        "intent": "Get current cash balance and monthly burn rate to establish baseline context",
+        "sql_hint": "SELECT month, closing_balance FROM cash_snapshots ORDER BY month DESC LIMIT 3"
+       },
+       {
+        "tool": "calculate_runway",
+        "intent": "Establish baseline runway (current cash, monthly net burn, low/high bounds) before any changes"
+       },
+       {
+        "tool": "simulate_scenario",
+        "intent": "Simulate raising $400k and immediately hiring 3 people at $130k/year (start_month_offset=0) as a single combined event",
+        "action_hint": "combined",
+        "params_hint": {
+         "raise_capital": {
+          "amount": 400000
+         },
+         "hire": {
+          "salary_annual": 130000,
+          "count": 3,
+          "start_month_offset": 0
+         }
+        }
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare baseline runway vs. post-round+hire runway. Quantify how much the raise extends runway, how much the three hires shorten it, and the net result in months. Flag any risks (e.g., if runway is still dangerously short, or if MegaCorp concentration adds revenue risk)."
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline",
+       "raise_and_hire_combined"
+      ]
+     },
+     "input_tokens": 1427,
+     "output_tokens": 437,
+     "latency_s": 9.893
+    }
+   },
+   {
+    "ts": 12.768599271774292,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 3008,
+     "output_tokens": 232,
+     "latency_s": 2.875,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 227
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": []
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      },
+      {
+       "type": "tool_use",
+       "name": "simulate_scenario",
+       "input_keys": [
+        "action",
+        "params"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 12.768626928329468,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {},
+     "tool_use_id": "toolu_786484abb0064739"
+    }
+   },
+   {
+    "ts": 12.769120454788208,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "is_error": true,
+     "tool_use_id": "toolu_786484abb0064739",
+     "latency_s": 0.0,
+     "result_preview": "{\"status\": \"error\", \"error\": \"bad arguments for query_financials: query_financials() missing 1 required positional argument: 'sql'\", \"received\": {}}"
+    }
+   },
+   {
+    "ts": 12.769137144088745,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_dacfbf0d60cf4ce5"
+    }
+   },
+   {
+    "ts": 12.77057433128357,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_dacfbf0d60cf4ce5",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 12.770588874816895,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "simulate_scenario",
+     "input": {
+      "action": "combined",
+      "params": {
+       "actions": [
+        {
+         "action": "raise_capital",
+         "params": {
+          "amount": 400000
+         }
+        },
+        {
+         "action": "hire",
+         "params": {
+          "salary_annual": 130000,
+          "count": 3,
+          "start_month_offset": 0
+         }
+        }
+       ]
+      }
+     },
+     "tool_use_id": "toolu_db694498666e4d69"
+    }
+   },
+   {
+    "ts": 12.773852586746216,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "simulate_scenario",
+     "is_error": false,
+     "tool_use_id": "toolu_db694498666e4d69",
+     "latency_s": 0.003,
+     "result_preview": "{\"status\": \"ok\", \"action\": \"combined\", \"description\": \"Raise $400,000 (one-time cash injection) AND 3 hires at $130,000/yr each (+$32,500/month spending)\", \"params\": {\"actions\": [{\"action\": \"raise_capital\", \"params\": {\"amount\": 400000}}, {\"action\": \"hire\", \"params\": {\"salary_annual\": 130000, \"count\": 3, \"start_month_offset\": 0}}]}, \"baseline\": {\"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"runway_months...<truncated>"
+    }
+   },
+   {
+    "ts": 18.561488389968872,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "tool_use",
+     "input_tokens": 3976,
+     "output_tokens": 453,
+     "latency_s": 5.788,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 40
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 18.5615074634552,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT snapshot_date, cash_balance, collections_in_month, expenses_in_month FROM cash_snapshots ORDER BY snapshot_date DESC LIMIT 3"
+     },
+     "tool_use_id": "toolu_e442c29e15304cfc"
+    }
+   },
+   {
+    "ts": 18.562848567962646,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "is_error": false,
+     "tool_use_id": "toolu_e442c29e15304cfc",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"rows\": [{\"snapshot_date\": \"2026-04-30\", \"cash_balance\": 220778.18, \"collections_in_month\": 42670.63, \"expenses_in_month\": 129938.43}, {\"snapshot_date\": \"2026-03-31\", \"cash_balance\": 308045.98, \"collections_in_month\": 141161.64, \"expenses_in_month\": 125787.7}, {\"snapshot_date\": \"2026-02-28\", \"cash_balance\": 292672.04, \"collections_in_month\": 96499.99, \"expenses_in_month\": 126825.83}], \"row_count\": 3, \"truncated\": false, \"columns\": [\"snapshot_date\", \"cash_balance\", \"collections_in_month\", \"expenses_in_month\"]}"
+    }
+   },
+   {
+    "ts": 23.725435256958008,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 3,
+     "stop_reason": "end_turn",
+     "input_tokens": 4271,
+     "output_tokens": 376,
+     "latency_s": 5.163,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1434
+      }
+     ]
+    }
+   },
+   {
+    "ts": 23.725440979003906,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 3,
+     "final_text": "<answer>\nAfter closing a $400k round and immediately hiring three people at $130k each, you will have **9.32 months** of runway.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Baseline cash balance: $220,778\n- Baseline monthly cash loss: $34,073\n- Post-round cash balance: $620,778\n- Post-hire monthly cash loss: $66,573\n- Scenario runway: 9.32 months\n- Runway extension: 2.84 months\n\n**Trade-offs**\nThe $400k raise extends runway by approximately 11.7 months in isolation, but the three new hires at $130k annually ($32,500/month combined) reduce it by 8.9 months. The net effect is a gain of 2.84 months, leaving you with 9.32 months total\u2014still above the 6-month safety threshold but tightening margins as monthly burn increases from $34,073 to $66,573.\n\n**Risks**\nYour cash burn is accelerating: hiring triples your monthly cash loss. The $400k raise gets consumed quickly at this burn rate, and you will need revenue growth or additional capital before month 10 to avoid running out of cash. MegaCorp Industries as your biggest customer creates concentration risk if payment delays occur.\n\n**Recommendation**\nThe round-and-hire strategy keeps you above the 6-month safety threshold, but only marginally. You should prioritize closing revenue deals or reducing monthly burn immediately to extend runway further. Consider whether all three hires are essential now, or whether staged hiring would preserve more flexibility.\n</answer>"
+    }
+   },
+   {
+    "ts": 23.729140281677246,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": false,
+     "unmatched": [
+      {
+       "text": "11.7 months",
+       "value": 11.7,
+       "kind": "months",
+       "step": 0.1,
+       "context": "$400k raise extends runway by approximately 11.7 months in isolation, but the three new hi",
+       "status": "unmatched",
+       "source": ""
+      },
+      {
+       "text": "8.9 months",
+       "value": 8.9,
+       "kind": "months",
+       "step": 0.1,
+       "context": "nually ($32,500/month combined) reduce it by 8.9 months. The net effect is a gain of 2.84",
+       "status": "unmatched",
+       "source": ""
+      }
+     ],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 27.318830013275146,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "end_turn",
+     "input_tokens": 4800,
+     "output_tokens": 375,
+     "latency_s": 3.59,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1474
+      }
+     ]
+    }
+   },
+   {
+    "ts": 27.318836212158203,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 1,
+     "final_text": "You're right\u2014I calculated those figures in my head instead of using tools. Let me remove them since they're not sourced.\n\n<answer>\nAfter closing a $400k round and immediately hiring three people at $130k each, you will have **9.32 months** of runway.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Baseline cash balance: $220,778\n- Baseline monthly cash loss: $34,073\n- Post-round cash balance: $620,778\n- Post-hire monthly cash loss: $66,573\n- Scenario runway: 9.32 months\n- Runway extension: 2.84 months\n\n**Trade-offs**\nThe $400k raise combined with hiring three people at $130k annually ($32,500/month combined) extends your runway from 6.48 months to 9.32 months. However, monthly cash burn nearly doubles from $34,073 to $66,573, consuming the capital quickly.\n\n**Risks**\nYour cash burn is accelerating sharply: the three hires increase monthly spending by 25% while revenue stays flat. At this burn rate, the $400k raise gets consumed in roughly 6 months, leaving you dependent on revenue growth or additional capital before month 10. MegaCorp Industries as your biggest customer creates concentration risk if payment delays occur.\n\n**Recommendation**\nThe round-and-hire strategy keeps you above the 6-month safety threshold, but only barely. You should prioritize closing revenue deals or reducing monthly burn immediately to extend runway further. Consider whether all three hires are essential now, or whether staged hiring would preserve more flexibility.\n</answer>"
+    }
+   },
+   {
+    "ts": 27.32207441329956,
+    "kind": "check",
+    "payload": {
+     "stage": "repair",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 27.322082996368408,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "You're right\u2014I calculated those figures in my head instead of using tools. Let me remove them since they're not sourced.\n\n<answer>\nAfter closing a $400k round and immediately hiring three people at $130k each, you will have **9.32 months** of runway.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Baseline cash balance: $220,778\n- Baseline monthly cash loss: $34,073\n- Post-round cash balance: $620,778\n- Post-hire monthly cash loss: $66,573\n- Scenario runway: 9.32 months\n- Runway extension: 2.84 months\n\n**Trade-offs**\nThe $400k raise combined with hiring three people at $130k annually ($32,500/month combined) extends your runway from 6.48 months to 9.32 months. However, monthly cash burn nearly doubles from $34,073 to $66,573, consuming the capital quickly.\n\n**Risks**\nYour cash burn is accelerating sharply: the three hires increase monthly spending by 25% while revenue stays flat. At this burn rate, the $400k raise gets consumed in roughly 6 months, leaving you dependent on revenue growth or additional capital before month 10. MegaCorp Industries as your biggest customer creates concentration risk if payment delays occur.\n\n**Recommendation**\nThe round-and-hire strategy keeps you above the 6-month safety threshold, but only barely. You should prioritize closing revenue deals or reducing monthly burn immediately to extend runway further. Consider whether all three hires are essential now, or whether staged hiring would preserve more flexibility.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 21,
+      "matched": 21,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 35.19148921966553,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The answer directly responds to the question about runway after closing a $400k round and hiring three people at $130k each, providing the exact months (9.32) and all relevant supporting figures."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All figures match the tool results: baseline runway 6.48 months, scenario runway 9.32 months, cash balances $220,778 baseline and $620,778 post-raise, monthly burn $34,073 baseline and $66,573 scenario, $32,500/month additional salary cost (3 \u00d7 $130k/12). The simulation correctly modeled simultaneous raise and hire."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion correctly notes the runway stays above the 6-month safety threshold (9.32 > 6), warns about the near-doubling of burn rate, flags MegaCorp concentration risk, and appropriately recommends considering staged hiring or revenue focus. No invented facts."
+     },
+     "verdict": "PASS",
+     "note": "The scenario is correctly modeled and the 9.32-month runway figure is accurate; the advice to watch accelerating burn and consider staged hiring is well-grounded."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 20608,
+  "total_output_tokens": 2176,
+  "total_cost_usd": 0.047994,
+  "inference_seconds": 35.177,
+  "tool_seconds": 0.006,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 4553,
+    "output": 740,
+    "calls": 2,
+    "seconds": 17.762028694152832
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 16055,
+    "output": 1436,
+    "calls": 4,
+    "seconds": 17.414671421051025
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

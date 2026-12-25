@@ -1,0 +1,554 @@
+{
+ "task_id": "h07",
+ "user_question": "An investor offers a $250,000 bridge. How far does that take us?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants to know the effect of a $250,000 capital raise on runway. We need the baseline runway first, then simulate the raise to compare how much further it extends the company's cash position.",
+  "steps": [
+   {
+    "tool": "calculate_runway",
+    "intent": "Establish the baseline runway, monthly burn/gain, and current cash balance as of 2026-04-30"
+   },
+   {
+    "tool": "simulate_scenario",
+    "intent": "Simulate a $250,000 capital raise against the baseline to see the new runway end date and extended months",
+    "action_hint": "raise_capital",
+    "params": {
+     "amount": 250000
+    }
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare baseline vs. post-raise runway, state the number of additional months the bridge buys, flag any risks (e.g., burn rate trends, MegaCorp concentration risk), and recommend what the company should achieve before the bridge runs out"
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline",
+   "raise_capital_250k"
+  ]
+ },
+ "final_text": "<answer>\nA $250,000 bridge extends the runway from 6.48 months to 13.82 months\u2014buying an additional 7.34 months before cash runs out.\n\n**Numbers**\n- Baseline cash balance (2026-04-30): $220,778\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months (ABOVE 6-month safety threshold)\n- Cash balance after $250,000 raise: $470,778\n- Post-raise runway: 13.82 months (ABOVE 6-month safety threshold)\n- Additional months the bridge buys: 7.34 months\n\n**Trade-offs**\nThe raise keeps the company above the safety threshold and extends the window to pursue revenue growth or cost reductions. However, it does not change the underlying burn rate; the company is still losing cash at $34,073 per month.\n\n**Risks**\n- The company must reverse the monthly cash loss of $34,073 before the bridge depletes. At the current burn rate, that leaves roughly 13.8 months to achieve profitability or raise additional capital.\n- Monthly collections ($93,444) fall short of monthly spending ($127,517) by over $34,000, suggesting either customer concentration risk (MegaCorp) or cost structure misalignment.\n\n**Recommendation**\nAccept the bridge\u2014it provides runway safety and time to execute. Use the 7.34 additional months to accelerate customer acquisition, improve collections, or cut spending in infra, marketing, or office to close the $34,073 monthly gap before the bridge is consumed.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 2,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "simulate_scenario",
+   "input": {
+    "action": "raise_capital",
+    "params": {
+     "amount": 250000
+    }
+   },
+   "result": {
+    "status": "ok",
+    "action": "raise_capital",
+    "description": "Raise $250,000 (one-time cash injection)",
+    "params": {
+     "amount": 250000
+    },
+    "baseline": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.48,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "scenario": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $470,778 RUNS OUT after 13.82 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 13.82,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 470778.18,
+     "below_safety_threshold": false
+    },
+    "runway_change_months": 7.34,
+    "change_in_words": "runway gets 7.34 months longer",
+    "safety_threshold_months": 6.0,
+    "verdict": "improves_or_neutral",
+    "growth_risk": {}
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 22,
+  "matched": 22,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "$250,000",
+    "value": 250000.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "A $250,000 bridge extends the runway from 6.4",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "A $250,000 bridge extends the runway from 6.48 months to 13.82 months\u2014buying an addition",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "13.82 months",
+    "value": 13.82,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ridge extends the runway from 6.48 months to 13.82 months\u2014buying an additional 7.34 months b",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "7.34 months",
+    "value": 7.34,
+    "kind": "months",
+    "step": 0.01,
+    "context": "months to 13.82 months\u2014buying an additional 7.34 months before cash runs out. **Numbers**",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "$220,778",
+    "value": 220778.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "bers** - Baseline cash balance (2026-04-30): $220,778 - Baseline monthly cash loss: $34,",
+    "status": "matched",
+    "source": "calculate_runway.cash_balance"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "-30): $220,778 - Baseline monthly cash loss: $34,073 - Baseline runway: 6.48 months (AB",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "onthly cash loss: $34,073 - Baseline runway: 6.48 months (ABOVE 6-month safety threshold) -",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "34,073 - Baseline runway: 6.48 months (ABOVE 6-month safety threshold) - Cash balance a",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$250,000",
+    "value": 250000.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "month safety threshold) - Cash balance after $250,000 raise: $470,778 - Post-raise runwa",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$470,778",
+    "value": 470778.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "eshold) - Cash balance after $250,000 raise: $470,778 - Post-raise runway: 13.82 months",
+    "status": "matched",
+    "source": "simulate_scenario.cash_balance"
+   },
+   {
+    "text": "13.82 months",
+    "value": 13.82,
+    "kind": "months",
+    "step": 0.01,
+    "context": "250,000 raise: $470,778 - Post-raise runway: 13.82 months (ABOVE 6-month safety threshold) -",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "778 - Post-raise runway: 13.82 months (ABOVE 6-month safety threshold) - Additional mon",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "7.34 months",
+    "value": 7.34,
+    "kind": "months",
+    "step": 0.01,
+    "context": "eshold) - Additional months the bridge buys: 7.34 months **Trade-offs** The raise keeps th",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "rn rate; the company is still losing cash at $34,073 per month. **Risks** - The compan",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ompany must reverse the monthly cash loss of $34,073 before the bridge depletes. At the",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "13.8 months",
+    "value": 13.8,
+    "kind": "months",
+    "step": 0.1,
+    "context": "t the current burn rate, that leaves roughly 13.8 months to achieve profitability or raise",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "$93,444",
+    "value": 93444.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "e additional capital. - Monthly collections ($93,444) fall short of monthly spending ($",
+    "status": "matched",
+    "source": "calculate_runway.monthly_collections"
+   },
+   {
+    "text": "$127,517",
+    "value": 127517.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ns ($93,444) fall short of monthly spending ($127,517) by over $34,000, suggesting eithe",
+    "status": "matched",
+    "source": "calculate_runway.monthly_spending"
+   },
+   {
+    "text": "$34,000",
+    "value": 34000.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "short of monthly spending ($127,517) by over $34,000, suggesting either customer concen",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "7.34",
+    "value": 7.34,
+    "kind": "any",
+    "step": 0.01,
+    "context": "s runway safety and time to execute. Use the 7.34 additional months to accelerate cu",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "in infra, marketing, or office to close the $34,073 monthly gap before the bridge is c",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "2026-04-30",
+    "value": 0,
+    "kind": "date",
+    "step": 0,
+    "context": "2026-04-30",
+    "status": "matched",
+    "source": "data, question or runway"
+   }
+  ],
+  "first_draft": {
+   "ok": true,
+   "text": "<answer>\nA $250,000 bridge extends the runway from 6.48 months to 13.82 months\u2014buying an additional 7.34 months before cash runs out.\n\n**Numbers**\n- Baseline cash balance (2026-04-30): $220,778\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months (ABOVE 6-month safety threshold)\n- Cash balance after $250,000 raise: $470,778\n- Post-raise runway: 13.82 months (ABOVE 6-month safety threshold)\n- Additional months the bridge buys: 7.34 months\n\n**Trade-offs**\nThe raise keeps the company above the safety threshold and extends the window to pursue revenue growth or cost reductions. However, it does not change the underlying burn rate; the company is still losing cash at $34,073 per month.\n\n**Risks**\n- The company must reverse the monthly cash loss of $34,073 before the bridge depletes. At the current burn rate, that leaves roughly 13.8 months to achieve profitability or raise additional capital.\n- Monthly collections ($93,444) fall short of monthly spending ($127,517) by over $34,000, suggesting either customer concentration risk (MegaCorp) or cost structure misalignment.\n\n**Recommendation**\nAccept the bridge\u2014it provides runway safety and time to execute. Use the 7.34 additional months to accelerate customer acquisition, improve collections, or cut spending in infra, marketing, or office to close the $34,073 monthly gap before the bridge is consumed.\n</answer>",
+   "unmatched": [],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The answer directly addresses the investor bridge question, providing the new runway, additional months gained, and actionable context."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All figures match tool results: baseline cash $220,778, runway 6.48 months, post-raise cash $470,778, runway 13.82 months, additional 7.34 months, burn rate $34,073/month."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The recommendation to accept the bridge is well-supported, the burn rate warning is correctly flagged, and the advice to close the monthly gap before the bridge depletes is sound and follows logically from the figures."
+  },
+  "verdict": "PASS",
+  "note": "The $250,000 bridge extends runway from 6.48 to 13.82 months (7.34 months gained), and the advice to use that time to close the $34,073 monthly cash gap is well-founded."
+ },
+ "trace": {
+  "task_id": "h07",
+  "user_question": "An investor offers a $250,000 bridge. How far does that take us?",
+  "started_at": 1798177759.4955251,
+  "finished_at": 1798177779.0196328,
+  "wall_seconds": 19.524107694625854,
+  "steps": [
+   {
+    "ts": 6.739313364028931,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants to know the effect of a $250,000 capital raise on runway. We need the baseline runway first, then simulate the raise to compare how much further it extends the company's cash position.\",\n  \"steps\": [\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Establish the baseline runway, monthly burn/gain, and current cash balance as of 2026-04-30\"\n    },\n    {\n      \"tool\": \"simulate_scenario\",\n      \"intent\": \"Simulate a $250,000 capital raise against the baseline to see the new runway end date and extended months\",\n      \"action_hint\": \"raise_capital\",\n      \"params\": { \"amount\": 250000 }\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare baseline vs. post-raise runway, state the number of additional months the bridge buys, flag any risks (e.g., burn rate trends, MegaCorp concentration risk), and recommend what the company should achieve before the bridge runs out\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline\", \"raise_capital_250k\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants to know the effect of a $250,000 capital raise on runway. We need the baseline runway first, then simulate the raise to compare how much further it extends the company's cash position.",
+      "steps": [
+       {
+        "tool": "calculate_runway",
+        "intent": "Establish the baseline runway, monthly burn/gain, and current cash balance as of 2026-04-30"
+       },
+       {
+        "tool": "simulate_scenario",
+        "intent": "Simulate a $250,000 capital raise against the baseline to see the new runway end date and extended months",
+        "action_hint": "raise_capital",
+        "params": {
+         "amount": 250000
+        }
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare baseline vs. post-raise runway, state the number of additional months the bridge buys, flag any risks (e.g., burn rate trends, MegaCorp concentration risk), and recommend what the company should achieve before the bridge runs out"
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline",
+       "raise_capital_250k"
+      ]
+     },
+     "input_tokens": 1419,
+     "output_tokens": 290,
+     "latency_s": 6.738
+    }
+   },
+   {
+    "ts": 8.647324323654175,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2846,
+     "output_tokens": 92,
+     "latency_s": 1.908,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 87
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      },
+      {
+       "type": "tool_use",
+       "name": "simulate_scenario",
+       "input_keys": [
+        "action",
+        "params"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 8.647348880767822,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_0f72438d9749407d"
+    }
+   },
+   {
+    "ts": 8.648709058761597,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_0f72438d9749407d",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 8.64872407913208,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "simulate_scenario",
+     "input": {
+      "action": "raise_capital",
+      "params": {
+       "amount": 250000
+      }
+     },
+     "tool_use_id": "toolu_d9efc384078a4337"
+    }
+   },
+   {
+    "ts": 8.65044617652893,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "simulate_scenario",
+     "is_error": false,
+     "tool_use_id": "toolu_d9efc384078a4337",
+     "latency_s": 0.002,
+     "result_preview": "{\"status\": \"ok\", \"action\": \"raise_capital\", \"description\": \"Raise $250,000 (one-time cash injection)\", \"params\": {\"amount\": 250000}, \"baseline\": {\"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"runway_months\": 6.48, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"cash_balance\": 220778.18, \"below_safety_threshold\": false}, \"scenario\": {\"summary\": \"The company is LOSING $34,073 of cash per month (...<truncated>"
+    }
+   },
+   {
+    "ts": 13.690337419509888,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "end_turn",
+     "input_tokens": 3582,
+     "output_tokens": 375,
+     "latency_s": 5.04,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1390
+      }
+     ]
+    }
+   },
+   {
+    "ts": 13.690343856811523,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 2,
+     "final_text": "<answer>\nA $250,000 bridge extends the runway from 6.48 months to 13.82 months\u2014buying an additional 7.34 months before cash runs out.\n\n**Numbers**\n- Baseline cash balance (2026-04-30): $220,778\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months (ABOVE 6-month safety threshold)\n- Cash balance after $250,000 raise: $470,778\n- Post-raise runway: 13.82 months (ABOVE 6-month safety threshold)\n- Additional months the bridge buys: 7.34 months\n\n**Trade-offs**\nThe raise keeps the company above the safety threshold and extends the window to pursue revenue growth or cost reductions. However, it does not change the underlying burn rate; the company is still losing cash at $34,073 per month.\n\n**Risks**\n- The company must reverse the monthly cash loss of $34,073 before the bridge depletes. At the current burn rate, that leaves roughly 13.8 months to achieve profitability or raise additional capital.\n- Monthly collections ($93,444) fall short of monthly spending ($127,517) by over $34,000, suggesting either customer concentration risk (MegaCorp) or cost structure misalignment.\n\n**Recommendation**\nAccept the bridge\u2014it provides runway safety and time to execute. Use the 7.34 additional months to accelerate customer acquisition, improve collections, or cut spending in infra, marketing, or office to close the $34,073 monthly gap before the bridge is consumed.\n</answer>"
+    }
+   },
+   {
+    "ts": 13.69353437423706,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 13.693551063537598,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "<answer>\nA $250,000 bridge extends the runway from 6.48 months to 13.82 months\u2014buying an additional 7.34 months before cash runs out.\n\n**Numbers**\n- Baseline cash balance (2026-04-30): $220,778\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months (ABOVE 6-month safety threshold)\n- Cash balance after $250,000 raise: $470,778\n- Post-raise runway: 13.82 months (ABOVE 6-month safety threshold)\n- Additional months the bridge buys: 7.34 months\n\n**Trade-offs**\nThe raise keeps the company above the safety threshold and extends the window to pursue revenue growth or cost reductions. However, it does not change the underlying burn rate; the company is still losing cash at $34,073 per month.\n\n**Risks**\n- The company must reverse the monthly cash loss of $34,073 before the bridge depletes. At the current burn rate, that leaves roughly 13.8 months to achieve profitability or raise additional capital.\n- Monthly collections ($93,444) fall short of monthly spending ($127,517) by over $34,000, suggesting either customer concentration risk (MegaCorp) or cost structure misalignment.\n\n**Recommendation**\nAccept the bridge\u2014it provides runway safety and time to execute. Use the 7.34 additional months to accelerate customer acquisition, improve collections, or cut spending in infra, marketing, or office to close the $34,073 monthly gap before the bridge is consumed.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 22,
+      "matched": 22,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 19.52410054206848,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The answer directly addresses the investor bridge question, providing the new runway, additional months gained, and actionable context."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All figures match tool results: baseline cash $220,778, runway 6.48 months, post-raise cash $470,778, runway 13.82 months, additional 7.34 months, burn rate $34,073/month."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The recommendation to accept the bridge is well-supported, the burn rate warning is correctly flagged, and the advice to close the monthly gap before the bridge depletes is sound and follows logically from the figures."
+     },
+     "verdict": "PASS",
+     "note": "The $250,000 bridge extends runway from 6.48 to 13.82 months (7.34 months gained), and the advice to use that time to close the $34,073 monthly cash gap is well-founded."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 10409,
+  "total_output_tokens": 1008,
+  "total_cost_usd": 0.028821,
+  "inference_seconds": 19.517,
+  "tool_seconds": 0.003,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 3981,
+    "output": 541,
+    "calls": 2,
+    "seconds": 12.568742990493774
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 6428,
+    "output": 467,
+    "calls": 2,
+    "seconds": 6.947786808013916
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

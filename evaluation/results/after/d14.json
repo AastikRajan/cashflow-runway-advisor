@@ -1,0 +1,515 @@
+{
+ "task_id": "d14",
+ "user_question": "Suppose we raise prices by 40% and nobody leaves. When do we run out of cash?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants a what-if scenario with a specific, fully-defined parameter (40% price increase, zero churn). We can compare the baseline runway against the price-increase scenario directly from the data.",
+  "steps": [
+   {
+    "tool": "calculate_runway",
+    "intent": "Establish the baseline: current cash position, monthly burn/gain, and when cash hits zero under no changes"
+   },
+   {
+    "tool": "simulate_scenario",
+    "intent": "Model a 40% price increase with full customer retention and determine new runway and cash-out date (if any)",
+    "action_hint": "price_increase",
+    "params": {
+     "pct": 40
+    }
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare baseline vs. 40%-price-increase scenario: show the change in monthly revenue, revised burn rate or surplus, new runway end date (or confirmation that cash-out is avoided), and flag any risks (e.g., sensitivity to even small churn given the optimistic assumption of zero customer loss)"
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline",
+   "price_increase_40pct"
+  ]
+ },
+ "final_text": "I need to remove the unsourced percentages and rewrite the answer with only numbers from the tool results.\n\n<answer>\nIf you raise prices by 40% and no customers leave, you will not run out of cash\u2014the company flips to gaining $3,304 per month instead of losing $34,073.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Price increase impact: +$37,378 monthly collections\n- Scenario monthly cash gain: $3,304\n- Scenario runway: Does not run out\n\n**Trade-offs**\nThe 40% price increase eliminates the cash shortfall entirely, moving from a losing position to a small positive cash position. However, this assumes zero customer churn\u2014a critical assumption given the size of the price move.\n\n**Risks**\nA 40% price increase is aggressive and historically carries churn risk. Even modest customer loss could erase the gain and push you back into deficit. MegaCorp Industries, your largest customer, would absorb this increase; losing them alone would reverse the scenario.\n\n**Recommendation**\nA 40% increase avoids cash-out, but test it cautiously with a subset of customers or negotiate with MegaCorp first. If you proceed, monitor churn closely in the first month; a small pilot could reveal the true elasticity of demand before committing all customers to the higher price.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 1,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "simulate_scenario",
+   "input": {
+    "action": "price_increase",
+    "params": {
+     "pct": 40
+    }
+   },
+   "result": {
+    "status": "ok",
+    "action": "price_increase",
+    "description": "Price increase 40% (+$37,378/month collections)",
+    "params": {
+     "pct": 40
+    },
+    "baseline": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.48,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "scenario": {
+     "summary": "The company is GAINING $3,304 of cash per month (spends $127,517 and collects $130,822 per month). Cash does not run out at this rate, so there is no runway figure.",
+     "cash_direction": "gaining cash",
+     "runway_months": null,
+     "monthly_cash_loss": 0.0,
+     "monthly_cash_gain": 3304.4,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "runway_change_months": null,
+    "change_in_words": "cash no longer runs out",
+    "safety_threshold_months": 6.0,
+    "verdict": "cash_does_not_run_out",
+    "growth_risk": {}
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 10,
+  "matched": 10,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "40%",
+    "value": 40.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "If you raise prices by 40% and no customers leave, you will n",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$3,304",
+    "value": 3304.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "run out of cash\u2014the company flips to gaining $3,304 per month instead of losing $34,07",
+    "status": "matched",
+    "source": "simulate_scenario.monthly_cash_gain"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "o gaining $3,304 per month instead of losing $34,073. **Numbers** - Baseline monthly c",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": ". **Numbers** - Baseline monthly cash loss: $34,073 - Baseline runway: 6.48 months - P",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "onthly cash loss: $34,073 - Baseline runway: 6.48 months - Price increase impact: +$37,378",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$37,378",
+    "value": 37378.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "unway: 6.48 months - Price increase impact: +$37,378 monthly collections - Scenario mon",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$3,304",
+    "value": 3304.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ly collections - Scenario monthly cash gain: $3,304 - Scenario runway: Does not run ou",
+    "status": "matched",
+    "source": "simulate_scenario.monthly_cash_gain"
+   },
+   {
+    "text": "40%",
+    "value": 40.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "runway: Does not run out **Trade-offs** The 40% price increase eliminates the cash",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "40%",
+    "value": 40.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "ven the size of the price move. **Risks** A 40% price increase is aggressive and h",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "40%",
+    "value": 40.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "reverse the scenario. **Recommendation** A 40% increase avoids cash-out, but test",
+    "status": "matched",
+    "source": "question"
+   }
+  ],
+  "first_draft": {
+   "ok": false,
+   "text": "<answer>\nIf you raise prices by 40% and no customers leave, you will not run out of cash\u2014the company flips to gaining $3,304 per month instead of losing $34,073.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Price increase impact: +$37,378 monthly collections\n- Scenario monthly cash gain: $3,304\n- Scenario runway: Does not run out\n\n**Trade-offs**\nThe 40% price increase eliminates the cash shortfall entirely, moving from a losing position to a small positive cash position. However, this assumes zero customer churn\u2014a critical assumption given the size of the price move.\n\n**Risks**\nA 40% price increase is aggressive and historically carries churn risk. Even modest customer loss (e.g., 5\u201310%) could erase the gain and push you back into deficit. MegaCorp Industries, your largest customer, would absorb this increase; losing them alone would reverse the scenario.\n\n**Recommendation**\nA 40% increase avoids cash-out, but test it cautiously with a subset of customers or negotiate with MegaCorp first. If you proceed, monitor churn closely in the first month; a small pilot could reveal the true elasticity of demand before committing all customers to the higher price.\n</answer>",
+   "unmatched": [
+    {
+     "text": "10%",
+     "value": 10.0,
+     "kind": "percent",
+     "step": 1.0,
+     "context": "urn risk. Even modest customer loss (e.g., 5\u201310%) could erase the gain and push you",
+     "status": "unmatched",
+     "source": ""
+    }
+   ],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The question asks when the company runs out of cash under a 40% price increase with no churn. The answer correctly states cash does not run out and explains the flip to a gaining position."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All key figures match the tool results: baseline loss of $34,073/month, baseline runway of 6.48 months, scenario gain of $3,304/month, price increase impact of +$37,378/month. No figures were invented or misattributed."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion follows correctly from the figures. The answer appropriately flags the zero-churn assumption as a critical risk, notes MegaCorp as the key customer risk, and recommends a cautious rollout. No invented facts are present."
+  },
+  "verdict": "PASS",
+  "note": "A 40% price increase with zero churn flips the company from losing $34,073/month to gaining $3,304/month, eliminating cash-out risk \u2014 but the advice rightly warns that the zero-churn assumption is aggressive and should be tested carefully."
+ },
+ "trace": {
+  "task_id": "d14",
+  "user_question": "Suppose we raise prices by 40% and nobody leaves. When do we run out of cash?",
+  "started_at": 1798177147.8900301,
+  "finished_at": 1798177176.9743361,
+  "wall_seconds": 29.084306001663208,
+  "steps": [
+   {
+    "ts": 7.034180402755737,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants a what-if scenario with a specific, fully-defined parameter (40% price increase, zero churn). We can compare the baseline runway against the price-increase scenario directly from the data.\",\n  \"steps\": [\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Establish the baseline: current cash position, monthly burn/gain, and when cash hits zero under no changes\"\n    },\n    {\n      \"tool\": \"simulate_scenario\",\n      \"intent\": \"Model a 40% price increase with full customer retention and determine new runway and cash-out date (if any)\",\n      \"action_hint\": \"price_increase\",\n      \"params\": { \"pct\": 40 }\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare baseline vs. 40%-price-increase scenario: show the change in monthly revenue, revised burn rate or surplus, new runway end date (or confirmation that cash-out is avoided), and flag any risks (e.g., sensitivity to even small churn given the optimistic assumption of zero customer loss)\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline\", \"price_increase_40pct\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants a what-if scenario with a specific, fully-defined parameter (40% price increase, zero churn). We can compare the baseline runway against the price-increase scenario directly from the data.",
+      "steps": [
+       {
+        "tool": "calculate_runway",
+        "intent": "Establish the baseline: current cash position, monthly burn/gain, and when cash hits zero under no changes"
+       },
+       {
+        "tool": "simulate_scenario",
+        "intent": "Model a 40% price increase with full customer retention and determine new runway and cash-out date (if any)",
+        "action_hint": "price_increase",
+        "params": {
+         "pct": 40
+        }
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare baseline vs. 40%-price-increase scenario: show the change in monthly revenue, revised burn rate or surplus, new runway end date (or confirmation that cash-out is avoided), and flag any risks (e.g., sensitivity to even small churn given the optimistic assumption of zero customer loss)"
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline",
+       "price_increase_40pct"
+      ]
+     },
+     "input_tokens": 1420,
+     "output_tokens": 301,
+     "latency_s": 7.033
+    }
+   },
+   {
+    "ts": 9.051082372665405,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2862,
+     "output_tokens": 105,
+     "latency_s": 2.017,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 99
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      }
+     ]
+    }
+   },
+   {
+    "ts": 9.051102876663208,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_54448e419da6433c"
+    }
+   },
+   {
+    "ts": 9.052462577819824,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_54448e419da6433c",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 15.332098245620728,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "tool_use",
+     "input_tokens": 3174,
+     "output_tokens": 516,
+     "latency_s": 6.28,
+     "content_summary": [
+      {
+       "type": "tool_use",
+       "name": "simulate_scenario",
+       "input_keys": [
+        "action",
+        "params"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 15.332116603851318,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "simulate_scenario",
+     "input": {
+      "action": "price_increase",
+      "params": {
+       "pct": 40
+      }
+     },
+     "tool_use_id": "toolu_c2574fbe4206443d"
+    }
+   },
+   {
+    "ts": 15.33471131324768,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "simulate_scenario",
+     "is_error": false,
+     "tool_use_id": "toolu_c2574fbe4206443d",
+     "latency_s": 0.003,
+     "result_preview": "{\"status\": \"ok\", \"action\": \"price_increase\", \"description\": \"Price increase 40% (+$37,378/month collections)\", \"params\": {\"pct\": 40}, \"baseline\": {\"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"runway_months\": 6.48, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"cash_balance\": 220778.18, \"below_safety_threshold\": false}, \"scenario\": {\"summary\": \"The company is GAINING $3,304 of cash per month ...<truncated>"
+    }
+   },
+   {
+    "ts": 20.019641160964966,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 3,
+     "stop_reason": "end_turn",
+     "input_tokens": 3576,
+     "output_tokens": 311,
+     "latency_s": 4.685,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1220
+      }
+     ]
+    }
+   },
+   {
+    "ts": 20.01965093612671,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 3,
+     "final_text": "<answer>\nIf you raise prices by 40% and no customers leave, you will not run out of cash\u2014the company flips to gaining $3,304 per month instead of losing $34,073.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Price increase impact: +$37,378 monthly collections\n- Scenario monthly cash gain: $3,304\n- Scenario runway: Does not run out\n\n**Trade-offs**\nThe 40% price increase eliminates the cash shortfall entirely, moving from a losing position to a small positive cash position. However, this assumes zero customer churn\u2014a critical assumption given the size of the price move.\n\n**Risks**\nA 40% price increase is aggressive and historically carries churn risk. Even modest customer loss (e.g., 5\u201310%) could erase the gain and push you back into deficit. MegaCorp Industries, your largest customer, would absorb this increase; losing them alone would reverse the scenario.\n\n**Recommendation**\nA 40% increase avoids cash-out, but test it cautiously with a subset of customers or negotiate with MegaCorp first. If you proceed, monitor churn closely in the first month; a small pilot could reveal the true elasticity of demand before committing all customers to the higher price.\n</answer>"
+    }
+   },
+   {
+    "ts": 20.023459911346436,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": false,
+     "unmatched": [
+      {
+       "text": "10%",
+       "value": 10.0,
+       "kind": "percent",
+       "step": 1.0,
+       "context": "urn risk. Even modest customer loss (e.g., 5\u201310%) could erase the gain and push you",
+       "status": "unmatched",
+       "source": ""
+      }
+     ],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 22.786598443984985,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "end_turn",
+     "input_tokens": 3995,
+     "output_tokens": 325,
+     "latency_s": 2.763,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1314
+      }
+     ]
+    }
+   },
+   {
+    "ts": 22.786604404449463,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 1,
+     "final_text": "I need to remove the unsourced percentages and rewrite the answer with only numbers from the tool results.\n\n<answer>\nIf you raise prices by 40% and no customers leave, you will not run out of cash\u2014the company flips to gaining $3,304 per month instead of losing $34,073.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Price increase impact: +$37,378 monthly collections\n- Scenario monthly cash gain: $3,304\n- Scenario runway: Does not run out\n\n**Trade-offs**\nThe 40% price increase eliminates the cash shortfall entirely, moving from a losing position to a small positive cash position. However, this assumes zero customer churn\u2014a critical assumption given the size of the price move.\n\n**Risks**\nA 40% price increase is aggressive and historically carries churn risk. Even modest customer loss could erase the gain and push you back into deficit. MegaCorp Industries, your largest customer, would absorb this increase; losing them alone would reverse the scenario.\n\n**Recommendation**\nA 40% increase avoids cash-out, but test it cautiously with a subset of customers or negotiate with MegaCorp first. If you proceed, monitor churn closely in the first month; a small pilot could reveal the true elasticity of demand before committing all customers to the higher price.\n</answer>"
+    }
+   },
+   {
+    "ts": 22.788559436798096,
+    "kind": "check",
+    "payload": {
+     "stage": "repair",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 22.788566827774048,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "I need to remove the unsourced percentages and rewrite the answer with only numbers from the tool results.\n\n<answer>\nIf you raise prices by 40% and no customers leave, you will not run out of cash\u2014the company flips to gaining $3,304 per month instead of losing $34,073.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Price increase impact: +$37,378 monthly collections\n- Scenario monthly cash gain: $3,304\n- Scenario runway: Does not run out\n\n**Trade-offs**\nThe 40% price increase eliminates the cash shortfall entirely, moving from a losing position to a small positive cash position. However, this assumes zero customer churn\u2014a critical assumption given the size of the price move.\n\n**Risks**\nA 40% price increase is aggressive and historically carries churn risk. Even modest customer loss could erase the gain and push you back into deficit. MegaCorp Industries, your largest customer, would absorb this increase; losing them alone would reverse the scenario.\n\n**Recommendation**\nA 40% increase avoids cash-out, but test it cautiously with a subset of customers or negotiate with MegaCorp first. If you proceed, monitor churn closely in the first month; a small pilot could reveal the true elasticity of demand before committing all customers to the higher price.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 10,
+      "matched": 10,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 29.084299564361572,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The question asks when the company runs out of cash under a 40% price increase with no churn. The answer correctly states cash does not run out and explains the flip to a gaining position."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All key figures match the tool results: baseline loss of $34,073/month, baseline runway of 6.48 months, scenario gain of $3,304/month, price increase impact of +$37,378/month. No figures were invented or misattributed."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion follows correctly from the figures. The answer appropriately flags the zero-churn assumption as a critical risk, notes MegaCorp as the key customer risk, and recommends a cautious rollout. No invented facts are present."
+     },
+     "verdict": "PASS",
+     "note": "A 40% price increase with zero churn flips the company from losing $34,073/month to gaining $3,304/month, eliminating cash-out risk \u2014 but the advice rightly warns that the zero-churn assumption is aggressive and should be tested carefully."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 17532,
+  "total_output_tokens": 1844,
+  "total_cost_usd": 0.040472,
+  "inference_seconds": 29.073,
+  "tool_seconds": 0.004,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 3925,
+    "output": 587,
+    "calls": 2,
+    "seconds": 13.3289053440094
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 13607,
+    "output": 1257,
+    "calls": 4,
+    "seconds": 15.744435787200928
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

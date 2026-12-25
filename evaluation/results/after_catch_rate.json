@@ -1,0 +1,32 @@
+{
+ "months": {
+  "changed": 1262,
+  "caught": 1031,
+  "rate": 0.817
+ },
+ "money": {
+  "changed": 1335,
+  "caught": 1308,
+  "rate": 0.98
+ },
+ "any": {
+  "changed": 122,
+  "caught": 74,
+  "rate": 0.607
+ },
+ "percent": {
+  "changed": 254,
+  "caught": 183,
+  "rate": 0.72
+ },
+ "days": {
+  "changed": 75,
+  "caught": 69,
+  "rate": 0.92
+ },
+ "all": {
+  "changed": 3048,
+  "caught": 2665,
+  "rate": 0.874
+ }
+}

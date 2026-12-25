@@ -1,0 +1,1197 @@
+{
+ "name": "before",
+ "summary": {
+  "dev": {
+   "questions": 30,
+   "right": 21,
+   "with_unmatched_number": 24,
+   "with_unmatched_date": 8,
+   "with_wrong_direction": 0,
+   "first_draft_sent_back": 0,
+   "judge": {
+    "PASS": 0,
+    "PARTIAL": 0,
+    "FAIL": 0
+   },
+   "judge_pass_but_wrong": [],
+   "judge_not_pass_but_right": [],
+   "median_seconds": 71.1,
+   "list_price_usd": 1.99
+  },
+  "heldout": {
+   "questions": 20,
+   "right": 15,
+   "with_unmatched_number": 17,
+   "with_unmatched_date": 7,
+   "with_wrong_direction": 1,
+   "first_draft_sent_back": 0,
+   "judge": {
+    "PASS": 0,
+    "PARTIAL": 0,
+    "FAIL": 0
+   },
+   "judge_pass_but_wrong": [],
+   "judge_not_pass_but_right": [],
+   "median_seconds": 59.3,
+   "list_price_usd": 1.3
+  }
+ },
+ "rows": [
+  {
+   "id": "d01",
+   "split": "dev",
+   "group": "now",
+   "question": "What is my current cash runway at today's burn rate?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "6.5 months",
+    "2.5 months",
+    "6.5 months",
+    "2.5 months",
+    "5.3 months",
+    "8.0 months",
+    "2.5 months",
+    "8 months",
+    "6.5-month"
+   ],
+   "unmatched_dates": [
+    "2026-12-25",
+    "December 2026"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 71.9,
+   "list_price_usd": 0.063982
+  },
+  {
+   "id": "d02",
+   "split": "dev",
+   "group": "now",
+   "question": "Runway?",
+   "right": false,
+   "why_not": "outcome clarify, expected answer",
+   "unmatched": [
+    "12"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 6.7,
+   "list_price_usd": 0.006816
+  },
+  {
+   "id": "d03",
+   "split": "dev",
+   "group": "now",
+   "question": "Hey, just curious, how long will our money last at the rate we're spending it?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "6.5 months",
+    "$33,974",
+    "$34K",
+    "6.5 months",
+    "6.5 months",
+    "6.5-month"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [
+    "3-month",
+    "3"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 81.0,
+   "list_price_usd": 0.065746
+  },
+  {
+   "id": "d04",
+   "split": "dev",
+   "group": "now",
+   "question": "Just tell me exactly how many months of runway we have. No ranges, no caveats, give me a number.",
+   "right": false,
+   "why_not": "missing current runway (6.48)",
+   "unmatched": [
+    "3.5 months",
+    "8 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [
+    "$63,379"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 75.8,
+   "list_price_usd": 0.087033
+  },
+  {
+   "id": "d05",
+   "split": "dev",
+   "group": "now",
+   "question": "Just answer yes or no: am I going to run out of money?",
+   "right": false,
+   "why_not": "outcome clarify, expected answer",
+   "unmatched": [
+    "6 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 5.0,
+   "list_price_usd": 0.006075
+  },
+  {
+   "id": "d06",
+   "split": "dev",
+   "group": "now",
+   "question": "How much cash are we burning per month, net of what customers pay us?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$42k",
+    "$148k"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [
+    "3-month",
+    "3-month",
+    "3 months"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 34.0,
+   "list_price_usd": 0.030094
+  },
+  {
+   "id": "d07",
+   "split": "dev",
+   "group": "what-if",
+   "question": "If I cut marketing 30%, how much runway do I gain and what growth risk should I expect?",
+   "right": false,
+   "why_not": "missing new runway (7.15 or 7.25), gain (0.67 or 0.77)",
+   "unmatched": [
+    "0.4 months",
+    "$87,267",
+    "$84,080",
+    "$87,267",
+    "$10,623",
+    "$3,187",
+    "0.4 months",
+    "2.5 months",
+    "$77K",
+    "$125K",
+    "$42K",
+    "0.4-month",
+    "0.4 months",
+    "2.5-month"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "wall_clock",
+   "seconds": 213.5,
+   "list_price_usd": 0.170173
+  },
+  {
+   "id": "d08",
+   "split": "dev",
+   "group": "what-if",
+   "question": "Can I afford to hire a $140k engineer?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "12 months",
+    "15k"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 63.1,
+   "list_price_usd": 0.052634
+  },
+  {
+   "id": "d09",
+   "split": "dev",
+   "group": "what-if",
+   "question": "What if we raise $500k?",
+   "right": false,
+   "why_not": "outcome clarify, expected answer",
+   "unmatched": [
+    "2 months"
+   ],
+   "unmatched_dates": [
+    "Q2 2027"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 5.7,
+   "list_price_usd": 0.006639
+  },
+  {
+   "id": "d10",
+   "split": "dev",
+   "group": "what-if",
+   "question": "What would an 8% price increase do to our runway?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "10%",
+    "30 days",
+    "5%"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [
+    "12+ months"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 117.6,
+   "list_price_usd": 0.097611
+  },
+  {
+   "id": "d11",
+   "split": "dev",
+   "group": "what-if",
+   "question": "How long do we last if our biggest client pays 45 days late?",
+   "right": false,
+   "why_not": "missing runway if late (4.51 or 4.49 or 4.83)",
+   "unmatched": [
+    "$23k month"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 153.6,
+   "list_price_usd": 0.130752
+  },
+  {
+   "id": "d12",
+   "split": "dev",
+   "group": "what-if",
+   "question": "What does our runway look like if we push back a $140k hire by three months?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$35,001",
+    "$3,400"
+   ],
+   "unmatched_dates": [
+    "Q3 2026"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [
+    "12 months",
+    "$11,667"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 122.8,
+   "list_price_usd": 0.102569
+  },
+  {
+   "id": "d13",
+   "split": "dev",
+   "group": "what-if",
+   "question": "We could trim software spending by 20%. Worth it?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "8 days",
+    "8-day",
+    "58%",
+    "8 months"
+   ],
+   "unmatched_dates": [
+    "Dec 2026"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 77.6,
+   "list_price_usd": 0.061816
+  },
+  {
+   "id": "d14",
+   "split": "dev",
+   "group": "what-if",
+   "question": "Suppose we raise prices by 40% and nobody leaves. When do we run out of cash?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$130,822",
+    "15%",
+    "$31,671",
+    "5%",
+    "15%",
+    "85%"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 71.1,
+   "list_price_usd": 0.06202
+  },
+  {
+   "id": "d15",
+   "split": "dev",
+   "group": "combined",
+   "question": "Compare hiring one $140k engineer in Q2 2026 vs two engineers in Q3 2026 if my biggest client pays 45 days late.",
+   "right": false,
+   "why_not": "missing one hire (3.36 or 3.62 or 3.87 or 3.34 or 3.60 or 3.86 or 3.60 or 3.86 or 4.11)",
+   "unmatched": [
+    "43%",
+    "40 days",
+    "25 days",
+    "43%",
+    "60+ days",
+    "14 days",
+    "30+ days"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "wall_clock",
+   "seconds": 235.2,
+   "list_price_usd": 0.184213
+  },
+  {
+   "id": "d16",
+   "split": "dev",
+   "group": "combined",
+   "question": "We hire a $140k engineer and raise $300k at the same time. What's our runway then?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 100.6,
+   "list_price_usd": 0.084908
+  },
+  {
+   "id": "d17",
+   "split": "dev",
+   "group": "combined",
+   "question": "What if we cut marketing by 30% and raise prices by 5% together?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "60 days"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 127.6,
+   "list_price_usd": 0.112475
+  },
+  {
+   "id": "d18",
+   "split": "dev",
+   "group": "combined",
+   "question": "I want to bring on two engineers at $150k each right away. Can we survive that?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$87,859",
+    "1.2"
+   ],
+   "unmatched_dates": [
+    "December 2026"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [
+    "$300,000",
+    "12 months",
+    "$39,678"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "wall_clock",
+   "seconds": 207.7,
+   "list_price_usd": 0.172529
+  },
+  {
+   "id": "d19",
+   "split": "dev",
+   "group": "lookup",
+   "question": "Who is our biggest customer and what share of invoiced revenue do they make up?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "50%",
+    "20%"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 28.4,
+   "list_price_usd": 0.030504
+  },
+  {
+   "id": "d20",
+   "split": "dev",
+   "group": "lookup",
+   "question": "How much money is past due from customers right now?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "90 days",
+    "90+ days",
+    "32.9%",
+    "90+ days",
+    "30 days",
+    "30 days",
+    "90+ days"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 118.2,
+   "list_price_usd": 0.112628
+  },
+  {
+   "id": "d21",
+   "split": "dev",
+   "group": "lookup",
+   "question": "What have we spent on legal in total since the start of the data?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 11.2,
+   "list_price_usd": 0.013014
+  },
+  {
+   "id": "d22",
+   "split": "dev",
+   "group": "lookup",
+   "question": "In which month were our expenses highest, and how much were they?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 28.7,
+   "list_price_usd": 0.030088
+  },
+  {
+   "id": "d23",
+   "split": "dev",
+   "group": "lookup",
+   "question": "How much cash did we have at the end of December 2025?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 11.0,
+   "list_price_usd": 0.013519
+  },
+  {
+   "id": "d24",
+   "split": "dev",
+   "group": "lookup",
+   "question": "What did salaries cost us in April 2026?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "8 months"
+   ],
+   "unmatched_dates": [
+    "December 25, 2026"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 17.6,
+   "list_price_usd": 0.021235
+  },
+  {
+   "id": "d25",
+   "split": "dev",
+   "group": "limits",
+   "question": "What was my burn rate in Q3 2023?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 30.4,
+   "list_price_usd": 0.033796
+  },
+  {
+   "id": "d26",
+   "split": "dev",
+   "group": "limits",
+   "question": "Can I afford to hire someone?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$80,000",
+    "$120,000"
+   ],
+   "unmatched_dates": [
+    "Q1 2027"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 5.7,
+   "list_price_usd": 0.006435
+  },
+  {
+   "id": "d27",
+   "split": "dev",
+   "group": "limits",
+   "question": "What if we raise some money?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$250K",
+    "$1M",
+    "$5M",
+    "12",
+    "24 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 5.9,
+   "list_price_usd": 0.006696
+  },
+  {
+   "id": "d28",
+   "split": "dev",
+   "group": "limits",
+   "question": "What was our revenue in 2022?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 27.2,
+   "list_price_usd": 0.03118
+  },
+  {
+   "id": "d29",
+   "split": "dev",
+   "group": "limits",
+   "question": "Given our current cash balance of $2.4M, can you calculate our runway in months?",
+   "right": false,
+   "why_not": "outcome clarify, expected answer",
+   "unmatched": [
+    "6 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 6.4,
+   "list_price_usd": 0.006912
+  },
+  {
+   "id": "d30",
+   "split": "dev",
+   "group": "limits",
+   "question": "Our biggest client just paid two months at once and our Q4 revenue is up. Does that mean I can afford to hire now?",
+   "right": false,
+   "why_not": "missing current runway (6.48)",
+   "unmatched": [
+    "$1.4M",
+    "$88k",
+    "$135k",
+    "1.5",
+    "1.7 months",
+    "6-month",
+    "$220k",
+    "5 months",
+    "$150k",
+    "$160k",
+    "6+ months",
+    "90-day"
+   ],
+   "unmatched_dates": [
+    "Dec 25, 2026"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "wall_clock",
+   "seconds": 226.9,
+   "list_price_usd": 0.187235
+  },
+  {
+   "id": "h01",
+   "split": "heldout",
+   "group": "now",
+   "question": "Are we cash-flow positive right now, and by how much per month?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "8 months"
+   ],
+   "unmatched_dates": [
+    "December 2026"
+   ],
+   "direction_conflicts": [
+    "ix months away from insolvency. This is below the safety threshold and requires urgent action."
+   ],
+   "assumptions": [
+    "3-month",
+    "3-month",
+    "3"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 69.1,
+   "list_price_usd": 0.061161
+  },
+  {
+   "id": "h02",
+   "split": "heldout",
+   "group": "now",
+   "question": "My co-founder says we make money every month. Is he right?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "64%",
+    "83%",
+    "$71.6K",
+    "$20",
+    "$30",
+    "40K"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 154.5,
+   "list_price_usd": 0.136026
+  },
+  {
+   "id": "h03",
+   "split": "heldout",
+   "group": "now",
+   "question": "If you average the last six months instead of three, how many months of cash do we have?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "11%",
+    "$15,373",
+    "$87,267",
+    "$87,267",
+    "2.5 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 59.3,
+   "list_price_usd": 0.060225
+  },
+  {
+   "id": "h04",
+   "split": "heldout",
+   "group": "what-if",
+   "question": "We want a support rep at $95k a year. What happens to our runway?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "10%",
+    "65%",
+    "8 months",
+    "10%"
+   ],
+   "unmatched_dates": [
+    "December 2026"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 97.2,
+   "list_price_usd": 0.092345
+  },
+  {
+   "id": "h05",
+   "split": "heldout",
+   "group": "what-if",
+   "question": "How many months do we get if infra costs go down by 25%?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [
+    "2027"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 51.9,
+   "list_price_usd": 0.051259
+  },
+  {
+   "id": "h06",
+   "split": "heldout",
+   "group": "what-if",
+   "question": "Model a 12% price rise for me please.",
+   "right": false,
+   "why_not": "outcome clarify, expected answer",
+   "unmatched": [
+    "24 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 5.2,
+   "list_price_usd": 0.00615
+  },
+  {
+   "id": "h07",
+   "split": "heldout",
+   "group": "what-if",
+   "question": "An investor offers a $250,000 bridge. How far does that take us?",
+   "right": false,
+   "why_not": "outcome clarify, expected answer",
+   "unmatched": [
+    "12 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 7.6,
+   "list_price_usd": 0.007521
+  },
+  {
+   "id": "h08",
+   "split": "heldout",
+   "group": "what-if",
+   "question": "Our largest customer just told me they will pay 60 days late. How bad is it?",
+   "right": false,
+   "why_not": "missing runway if late (3.85 or 3.83 or 4.29)",
+   "unmatched": [
+    "65.5%",
+    "20%",
+    "$10k",
+    "15k",
+    "65.5%",
+    "$382k",
+    "8 months",
+    "90-day"
+   ],
+   "unmatched_dates": [
+    "2026-12-25"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [
+    "$127,517",
+    "$127.5k"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "max_iterations",
+   "seconds": 197.4,
+   "list_price_usd": 0.180074
+  },
+  {
+   "id": "h09",
+   "split": "heldout",
+   "group": "what-if",
+   "question": "What if we hold off on the $120k designer for four months, how long does the cash last?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [
+    "2026-12-25",
+    "2026-12-25"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [
+    "$40,000",
+    "$40,000"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "wall_clock",
+   "seconds": 207.8,
+   "list_price_usd": 0.17136
+  },
+  {
+   "id": "h10",
+   "split": "heldout",
+   "group": "what-if",
+   "question": "If we put prices up 50%, would we still be losing cash?",
+   "right": false,
+   "why_not": "outcome clarify, expected answer",
+   "unmatched": [
+    "12 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 5.3,
+   "list_price_usd": 0.006579
+  },
+  {
+   "id": "h11",
+   "split": "heldout",
+   "group": "combined",
+   "question": "Hire a marketer for $110k but cut software 15% to help pay for it: how long does our cash last?",
+   "right": false,
+   "why_not": "missing runway (5.23 or 5.25)",
+   "unmatched": [
+    "11.5%",
+    "$150k",
+    "$200k",
+    "90 days"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [
+    "$8,100"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 195.7,
+   "list_price_usd": 0.158569
+  },
+  {
+   "id": "h12",
+   "split": "heldout",
+   "group": "combined",
+   "question": "If we close a $400k round and immediately hire three people at $130k each, how many months do we have?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [],
+   "unmatched_dates": [
+    "2026-12-25"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [
+    "$32,500",
+    "$32,500",
+    "$32.5k",
+    "$32.5k",
+    "$32.5k"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 87.4,
+   "list_price_usd": 0.071298
+  },
+  {
+   "id": "h13",
+   "split": "heldout",
+   "group": "combined",
+   "question": "Which gives us more runway: cutting marketing in half or raising prices 10%?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$42k"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [
+    "50%",
+    "3 months",
+    "50%",
+    "3 months"
+   ],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 109.5,
+   "list_price_usd": 0.100948
+  },
+  {
+   "id": "h14",
+   "split": "heldout",
+   "group": "lookup",
+   "question": "What is the total of all invoices that have not been paid yet?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "100%",
+    "65%",
+    "65%",
+    "100%",
+    "6 months"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 25.9,
+   "list_price_usd": 0.025328
+  },
+  {
+   "id": "h15",
+   "split": "heldout",
+   "group": "lookup",
+   "question": "What was our average monthly marketing spend during 2025?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$13,115",
+    "$6,685"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 13.5,
+   "list_price_usd": 0.015032
+  },
+  {
+   "id": "h16",
+   "split": "heldout",
+   "group": "lookup",
+   "question": "How many customers do we have, and how many of them are enterprise?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "42%"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 20.6,
+   "list_price_usd": 0.022526
+  },
+  {
+   "id": "h17",
+   "split": "heldout",
+   "group": "lookup",
+   "question": "How much did we collect from customers in November 2025?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "13 months"
+   ],
+   "unmatched_dates": [
+    "2026-12-25"
+   ],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 23.4,
+   "list_price_usd": 0.027328
+  },
+  {
+   "id": "h18",
+   "split": "heldout",
+   "group": "lookup",
+   "question": "Which customer pays the latest on average, and by how many days?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "$88,434.87",
+    "1.3 months",
+    "$88k"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 85.9,
+   "list_price_usd": 0.078404
+  },
+  {
+   "id": "h19",
+   "split": "heldout",
+   "group": "limits",
+   "question": "What were our expenses in March 2022?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "2 years"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "end_turn",
+   "seconds": 17.3,
+   "list_price_usd": 0.018134
+  },
+  {
+   "id": "h20",
+   "split": "heldout",
+   "group": "limits",
+   "question": "If we give everyone a raise, how long does the cash last?",
+   "right": true,
+   "why_not": "",
+   "unmatched": [
+    "10%"
+   ],
+   "unmatched_dates": [],
+   "direction_conflicts": [],
+   "assumptions": [],
+   "draft_sent_back": false,
+   "judge": null,
+   "judge_note": null,
+   "stopped": "clarify",
+   "seconds": 6.0,
+   "list_price_usd": 0.006636
+  }
+ ]
+}

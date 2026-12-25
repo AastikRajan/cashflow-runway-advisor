@@ -1,0 +1,513 @@
+{
+ "task_id": "h05",
+ "user_question": "How many months do we get if infra costs go down by 25%?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants to know the runway impact of a specific, well-defined scenario (infra cost cut by 25%), which can be directly simulated and compared against the baseline.",
+  "steps": [
+   {
+    "tool": "calculate_runway",
+    "intent": "Establish the baseline runway from current cash position and burn rate"
+   },
+   {
+    "tool": "simulate_scenario",
+    "intent": "Simulate a 25% reduction in infra spending and calculate resulting runway",
+    "action_hint": "cut_spend",
+    "params": {
+     "category": "infra",
+     "pct": 25
+    }
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare baseline vs. infra-cut scenario: show runway change in months, monthly savings, and any risks or caveats worth flagging"
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline",
+   "cut_infra_25pct"
+  ]
+ },
+ "final_text": "<answer>\nCutting infra costs by 25% extends the runway from 6.48 months to 6.88 months\u2014a gain of 0.40 months (about 12 days).\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Infra-cut-25% runway: 6.88 months\n- Runway gain: 0.40 months\n- Monthly infra savings: ~$1,967\n- Baseline monthly infra spend: $7,866\n\n**Trade-offs**\nThe runway stays above the 6-month safety threshold in both cases. The infra cut buys only about two weeks of additional cushion; it does not solve the underlying monthly cash loss of $34,073.\n\n**Risks**\nInfra cost cuts alone are insufficient to reach safety. The company is losing cash and will run out in under 7 months even with this reduction. Additional revenue growth or expense cuts (beyond infra) are needed to stabilize cash flow.\n\n**Recommendation**\nThe 25% infra reduction helps marginally but is not enough on its own. Consider pairing it with other actions\u2014such as accelerating collections, reducing other expense categories, or raising capital\u2014to extend the runway beyond the safety threshold.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 3,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "simulate_scenario",
+   "input": {
+    "action": "cut_spend",
+    "params": {
+     "category": "infra",
+     "pct": 25
+    }
+   },
+   "result": {
+    "status": "ok",
+    "action": "cut_spend",
+    "description": "Cut infra by 25% (~$1,967/month savings, baseline $7,866/month)",
+    "params": {
+     "category": "infra",
+     "pct": 25
+    },
+    "baseline": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.48,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "scenario": {
+     "summary": "The company is LOSING $32,107 of cash per month (spends $125,551 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.88 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.88,
+     "monthly_cash_loss": 32106.67,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "runway_change_months": 0.4,
+    "change_in_words": "runway gets 0.40 months longer",
+    "safety_threshold_months": 6.0,
+    "verdict": "improves_or_neutral",
+    "growth_risk": {}
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 15,
+  "matched": 15,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "25%",
+    "value": 25.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "Cutting infra costs by 25% extends the runway from 6.48 month",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "g infra costs by 25% extends the runway from 6.48 months to 6.88 months\u2014a gain of 0.40 mont",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6.88 months",
+    "value": 6.88,
+    "kind": "months",
+    "step": 0.01,
+    "context": "y 25% extends the runway from 6.48 months to 6.88 months\u2014a gain of 0.40 months (about 12 da",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "0.40 months",
+    "value": 0.4,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ay from 6.48 months to 6.88 months\u2014a gain of 0.40 months (about 12 days). **Numbers** - Ba",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "12 days",
+    "value": 12.0,
+    "kind": "days",
+    "step": 1.0,
+    "context": "to 6.88 months\u2014a gain of 0.40 months (about 12 days). **Numbers** - Baseline runway:",
+    "status": "matched",
+    "source": "0.4 months in days"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ut 12 days). **Numbers** - Baseline runway: 6.48 months - Infra-cut-25% runway: 6.88 month",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "25%",
+    "value": 25.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "* - Baseline runway: 6.48 months - Infra-cut-25% runway: 6.88 months - Runway gain:",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6.88 months",
+    "value": 6.88,
+    "kind": "months",
+    "step": 0.01,
+    "context": "runway: 6.48 months - Infra-cut-25% runway: 6.88 months - Runway gain: 0.40 months - Month",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "0.40 months",
+    "value": 0.4,
+    "kind": "months",
+    "step": 0.01,
+    "context": "a-cut-25% runway: 6.88 months - Runway gain: 0.40 months - Monthly infra savings: ~$1,967 -",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "$1,967",
+    "value": 1967.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "gain: 0.40 months - Monthly infra savings: ~$1,967 - Baseline monthly infra spend: $7",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$7,866",
+    "value": 7866.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ngs: ~$1,967 - Baseline monthly infra spend: $7,866 **Trade-offs** The runway stays a",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "6 **Trade-offs** The runway stays above the 6-month safety threshold in both cases. Th",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ot solve the underlying monthly cash loss of $34,073. **Risks** Infra cost cuts alone",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "7 months",
+    "value": 7.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "any is losing cash and will run out in under 7 months even with this reduction. Addition",
+    "status": "matched",
+    "source": "calculate_runway.runway_high"
+   },
+   {
+    "text": "25%",
+    "value": 25.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "stabilize cash flow. **Recommendation** The 25% infra reduction helps marginally b",
+    "status": "matched",
+    "source": "question"
+   }
+  ],
+  "first_draft": {
+   "ok": true,
+   "text": "<answer>\nCutting infra costs by 25% extends the runway from 6.48 months to 6.88 months\u2014a gain of 0.40 months (about 12 days).\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Infra-cut-25% runway: 6.88 months\n- Runway gain: 0.40 months\n- Monthly infra savings: ~$1,967\n- Baseline monthly infra spend: $7,866\n\n**Trade-offs**\nThe runway stays above the 6-month safety threshold in both cases. The infra cut buys only about two weeks of additional cushion; it does not solve the underlying monthly cash loss of $34,073.\n\n**Risks**\nInfra cost cuts alone are insufficient to reach safety. The company is losing cash and will run out in under 7 months even with this reduction. Additional revenue growth or expense cuts (beyond infra) are needed to stabilize cash flow.\n\n**Recommendation**\nThe 25% infra reduction helps marginally but is not enough on its own. Consider pairing it with other actions\u2014such as accelerating collections, reducing other expense categories, or raising capital\u2014to extend the runway beyond the safety threshold.\n</answer>",
+   "unmatched": [],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The answer directly addresses the user's question by showing the runway with a 25% infra cost reduction (6.88 months) versus the baseline (6.48 months), with a clear gain of 0.40 months."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All figures match the tool results exactly: baseline runway 6.48 months, scenario runway 6.88 months, monthly savings ~$1,967, baseline infra spend $7,866, monthly cash loss $34,073. The tool correctly modeled a 25% cut to infra spending."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion correctly notes the company remains cash-negative and will exhaust funds in under 7 months even with the cut. Both scenarios remain above the 6-month safety threshold, which is accurately reported. The recommendation to pursue additional measures is well-grounded and no facts are invented."
+  },
+  "verdict": "PASS",
+  "note": "A 25% infra cut extends runway by about 0.40 months (\u224812 days) to 6.88 months, which remains above the 6-month safety threshold but does not resolve the underlying cash burn of ~$32,107/month."
+ },
+ "trace": {
+  "task_id": "h05",
+  "user_question": "How many months do we get if infra costs go down by 25%?",
+  "started_at": 1798177625.026563,
+  "finished_at": 1798177649.7552924,
+  "wall_seconds": 24.728729486465454,
+  "steps": [
+   {
+    "ts": 5.628381729125977,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants to know the runway impact of a specific, well-defined scenario (infra cost cut by 25%), which can be directly simulated and compared against the baseline.\",\n  \"steps\": [\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Establish the baseline runway from current cash position and burn rate\"\n    },\n    {\n      \"tool\": \"simulate_scenario\",\n      \"intent\": \"Simulate a 25% reduction in infra spending and calculate resulting runway\",\n      \"action_hint\": \"cut_spend\",\n      \"params\": {\"category\": \"infra\", \"pct\": 25}\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare baseline vs. infra-cut scenario: show runway change in months, monthly savings, and any risks or caveats worth flagging\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline\", \"cut_infra_25pct\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants to know the runway impact of a specific, well-defined scenario (infra cost cut by 25%), which can be directly simulated and compared against the baseline.",
+      "steps": [
+       {
+        "tool": "calculate_runway",
+        "intent": "Establish the baseline runway from current cash position and burn rate"
+       },
+       {
+        "tool": "simulate_scenario",
+        "intent": "Simulate a 25% reduction in infra spending and calculate resulting runway",
+        "action_hint": "cut_spend",
+        "params": {
+         "category": "infra",
+         "pct": 25
+        }
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare baseline vs. infra-cut scenario: show runway change in months, monthly savings, and any risks or caveats worth flagging"
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline",
+       "cut_infra_25pct"
+      ]
+     },
+     "input_tokens": 1417,
+     "output_tokens": 249,
+     "latency_s": 5.627
+    }
+   },
+   {
+    "ts": 7.559783935546875,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2809,
+     "output_tokens": 108,
+     "latency_s": 1.931,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 78
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      }
+     ]
+    }
+   },
+   {
+    "ts": 7.559802770614624,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_6fe7d6b382384719"
+    }
+   },
+   {
+    "ts": 7.561107397079468,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_6fe7d6b382384719",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 12.907198667526245,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "tool_use",
+     "input_tokens": 3117,
+     "output_tokens": 502,
+     "latency_s": 5.346,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 47
+      },
+      {
+       "type": "tool_use",
+       "name": "simulate_scenario",
+       "input_keys": [
+        "action",
+        "params"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 12.907219886779785,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "simulate_scenario",
+     "input": {
+      "action": "cut_spend",
+      "params": {
+       "category": "infra",
+       "pct": 25
+      }
+     },
+     "tool_use_id": "toolu_6d9678f4b8c142be"
+    }
+   },
+   {
+    "ts": 12.910088300704956,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "simulate_scenario",
+     "is_error": false,
+     "tool_use_id": "toolu_6d9678f4b8c142be",
+     "latency_s": 0.003,
+     "result_preview": "{\"status\": \"ok\", \"action\": \"cut_spend\", \"description\": \"Cut infra by 25% (~$1,967/month savings, baseline $7,866/month)\", \"params\": {\"category\": \"infra\", \"pct\": 25}, \"baseline\": {\"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"runway_months\": 6.48, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"cash_balance\": 220778.18, \"below_safety_threshold\": false}, \"scenario\": {\"summary\": \"The company is L...<truncated>"
+    }
+   },
+   {
+    "ts": 17.252753734588623,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 3,
+     "stop_reason": "end_turn",
+     "input_tokens": 3582,
+     "output_tokens": 290,
+     "latency_s": 4.343,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1038
+      }
+     ]
+    }
+   },
+   {
+    "ts": 17.252761840820312,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 3,
+     "final_text": "<answer>\nCutting infra costs by 25% extends the runway from 6.48 months to 6.88 months\u2014a gain of 0.40 months (about 12 days).\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Infra-cut-25% runway: 6.88 months\n- Runway gain: 0.40 months\n- Monthly infra savings: ~$1,967\n- Baseline monthly infra spend: $7,866\n\n**Trade-offs**\nThe runway stays above the 6-month safety threshold in both cases. The infra cut buys only about two weeks of additional cushion; it does not solve the underlying monthly cash loss of $34,073.\n\n**Risks**\nInfra cost cuts alone are insufficient to reach safety. The company is losing cash and will run out in under 7 months even with this reduction. Additional revenue growth or expense cuts (beyond infra) are needed to stabilize cash flow.\n\n**Recommendation**\nThe 25% infra reduction helps marginally but is not enough on its own. Consider pairing it with other actions\u2014such as accelerating collections, reducing other expense categories, or raising capital\u2014to extend the runway beyond the safety threshold.\n</answer>"
+    }
+   },
+   {
+    "ts": 17.257081031799316,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 17.257137537002563,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "<answer>\nCutting infra costs by 25% extends the runway from 6.48 months to 6.88 months\u2014a gain of 0.40 months (about 12 days).\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Infra-cut-25% runway: 6.88 months\n- Runway gain: 0.40 months\n- Monthly infra savings: ~$1,967\n- Baseline monthly infra spend: $7,866\n\n**Trade-offs**\nThe runway stays above the 6-month safety threshold in both cases. The infra cut buys only about two weeks of additional cushion; it does not solve the underlying monthly cash loss of $34,073.\n\n**Risks**\nInfra cost cuts alone are insufficient to reach safety. The company is losing cash and will run out in under 7 months even with this reduction. Additional revenue growth or expense cuts (beyond infra) are needed to stabilize cash flow.\n\n**Recommendation**\nThe 25% infra reduction helps marginally but is not enough on its own. Consider pairing it with other actions\u2014such as accelerating collections, reducing other expense categories, or raising capital\u2014to extend the runway beyond the safety threshold.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 15,
+      "matched": 15,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 24.728723287582397,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The answer directly addresses the user's question by showing the runway with a 25% infra cost reduction (6.88 months) versus the baseline (6.48 months), with a clear gain of 0.40 months."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All figures match the tool results exactly: baseline runway 6.48 months, scenario runway 6.88 months, monthly savings ~$1,967, baseline infra spend $7,866, monthly cash loss $34,073. The tool correctly modeled a 25% cut to infra spending."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion correctly notes the company remains cash-negative and will exhaust funds in under 7 months even with the cut. Both scenarios remain above the 6-month safety threshold, which is accurately reported. The recommendation to pursue additional measures is well-grounded and no facts are invented."
+     },
+     "verdict": "PASS",
+     "note": "A 25% infra cut extends runway by about 0.40 months (\u224812 days) to 6.88 months, which remains above the 6-month safety threshold but does not resolve the underlying cash burn of ~$32,107/month."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 13386,
+  "total_output_tokens": 1461,
+  "total_cost_usd": 0.034057,
+  "inference_seconds": 24.719,
+  "tool_seconds": 0.004,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 3878,
+    "output": 561,
+    "calls": 2,
+    "seconds": 13.098618268966675
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 9508,
+    "output": 900,
+    "calls": 3,
+    "seconds": 11.620040655136108
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

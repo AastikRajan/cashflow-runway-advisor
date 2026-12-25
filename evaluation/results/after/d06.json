@@ -1,0 +1,377 @@
+{
+ "task_id": "d06",
+ "user_question": "How much cash are we burning per month, net of what customers pay us?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants the net monthly cash burn (expenses minus collections). This is a present-state financial metric fully answerable from the database \u2014 no scenario simulation needed, just a runway/burn calculation.",
+  "steps": [
+   {
+    "tool": "query_financials",
+    "intent": "Retrieve recent monthly total expenses and total customer collections to compute net cash flow per month",
+    "sql_hint": "SELECT month, SUM(amount) as total_expenses FROM expenses GROUP BY month ORDER BY month DESC; and SELECT month, SUM(amount_paid) as total_collections FROM invoices GROUP BY month ORDER BY month DESC"
+   },
+   {
+    "tool": "calculate_runway",
+    "intent": "Compute the net monthly burn rate (expenses minus collections), including low/high bounds, as of today (2026-04-30)"
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Report the net monthly cash burn figure clearly, note whether the company is net cash-positive or negative, flag any notable trend (e.g. burn accelerating or decelerating), and highlight any months with unusual spikes"
+   }
+  ]
+ },
+ "final_text": "<answer>\nThe company is losing cash at a net monthly burn rate of $34,073, after accounting for customer collections of $93,444 against total monthly spending of $127,517.\n\nNumbers:\n- Monthly cash loss: $34,073\n- Monthly collections: $93,444\n- Monthly spending: $127,517\n- Current cash balance: $220,778\n- Runway: 6.48 months\n- Cash direction: losing cash\n\nRisks:\n- The runway of 6.48 months is only marginally above the 6-month safety threshold, leaving little buffer for adverse changes.\n- At the current burn rate, cash will be depleted in mid-November 2026 without additional capital or operational changes.\n\nRecommendation:\nThe company is currently losing cash and should prioritize actions to close the $34,073 monthly gap\u2014either by accelerating collections, reducing spending, or raising capital\u2014to extend runway beyond the safety threshold.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 2,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 12,
+  "matched": 12,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "is losing cash at a net monthly burn rate of $34,073, after accounting for customer col",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$93,444",
+    "value": 93444.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "after accounting for customer collections of $93,444 against total monthly spending of",
+    "status": "matched",
+    "source": "calculate_runway.monthly_collections"
+   },
+   {
+    "text": "$127,517",
+    "value": 127517.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "of $93,444 against total monthly spending of $127,517. Numbers: - Monthly cash loss: $3",
+    "status": "matched",
+    "source": "calculate_runway.monthly_spending"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "of $127,517. Numbers: - Monthly cash loss: $34,073 - Monthly collections: $93,444 - M",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$93,444",
+    "value": 93444.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ly cash loss: $34,073 - Monthly collections: $93,444 - Monthly spending: $127,517 - Cur",
+    "status": "matched",
+    "source": "calculate_runway.monthly_collections"
+   },
+   {
+    "text": "$127,517",
+    "value": 127517.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "hly collections: $93,444 - Monthly spending: $127,517 - Current cash balance: $220,778 -",
+    "status": "matched",
+    "source": "calculate_runway.monthly_spending"
+   },
+   {
+    "text": "$220,778",
+    "value": 220778.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "y spending: $127,517 - Current cash balance: $220,778 - Runway: 6.48 months - Cash direc",
+    "status": "matched",
+    "source": "calculate_runway.cash_balance"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "7 - Current cash balance: $220,778 - Runway: 6.48 months - Cash direction: losing cash Ris",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "rection: losing cash Risks: - The runway of 6.48 months is only marginally above the 6-mon",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "of 6.48 months is only marginally above the 6-month safety threshold, leaving little b",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "h and should prioritize actions to close the $34,073 monthly gap\u2014either by accelerating",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "November 2026",
+    "value": 0,
+    "kind": "date",
+    "step": 0,
+    "context": "November 2026",
+    "status": "matched",
+    "source": "data, question or runway"
+   }
+  ],
+  "first_draft": {
+   "ok": true,
+   "text": "<answer>\nThe company is losing cash at a net monthly burn rate of $34,073, after accounting for customer collections of $93,444 against total monthly spending of $127,517.\n\nNumbers:\n- Monthly cash loss: $34,073\n- Monthly collections: $93,444\n- Monthly spending: $127,517\n- Current cash balance: $220,778\n- Runway: 6.48 months\n- Cash direction: losing cash\n\nRisks:\n- The runway of 6.48 months is only marginally above the 6-month safety threshold, leaving little buffer for adverse changes.\n- At the current burn rate, cash will be depleted in mid-November 2026 without additional capital or operational changes.\n\nRecommendation:\nThe company is currently losing cash and should prioritize actions to close the $34,073 monthly gap\u2014either by accelerating collections, reducing spending, or raising capital\u2014to extend runway beyond the safety threshold.\n</answer>",
+   "unmatched": [],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The answer directly states the net monthly cash burn of $34,073 and explains how it is derived from spending minus collections."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All figures match the CURRENT POSITION and tool result: $34,073 net burn, $127,517 spending, $93,444 collections, $220,778 balance, 6.48 months runway."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion correctly identifies the company as cash-negative, flags that runway is only marginally above the 6-month safety threshold, and recommends closing the gap. No invented facts are present."
+  },
+  "verdict": "PASS",
+  "note": "The answer accurately reports a net monthly cash burn of $34,073, correctly notes the thin margin above the 6-month safety threshold, and gives sound actionable advice."
+ },
+ "trace": {
+  "task_id": "d06",
+  "user_question": "How much cash are we burning per month, net of what customers pay us?",
+  "started_at": 1798177082.3030195,
+  "finished_at": 1798177098.7499268,
+  "wall_seconds": 16.44690728187561,
+  "steps": [
+   {
+    "ts": 6.474241018295288,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants the net monthly cash burn (expenses minus collections). This is a present-state financial metric fully answerable from the database \u2014 no scenario simulation needed, just a runway/burn calculation.\",\n  \"steps\": [\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Retrieve recent monthly total expenses and total customer collections to compute net cash flow per month\",\n      \"sql_hint\": \"SELECT month, SUM(amount) as total_expenses FROM expenses GROUP BY month ORDER BY month DESC; and SELECT month, SUM(amount_paid) as total_collections FROM invoices GROUP BY month ORDER BY month DESC\"\n    },\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Compute the net monthly burn rate (expenses minus collections), including low/high bounds, as of today (2026-04-30)\"\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Report the net monthly cash burn figure clearly, note whether the company is net cash-positive or negative, flag any notable trend (e.g. burn accelerating or decelerating), and highlight any months with unusual spikes\"\n    }\n  ]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants the net monthly cash burn (expenses minus collections). This is a present-state financial metric fully answerable from the database \u2014 no scenario simulation needed, just a runway/burn calculation.",
+      "steps": [
+       {
+        "tool": "query_financials",
+        "intent": "Retrieve recent monthly total expenses and total customer collections to compute net cash flow per month",
+        "sql_hint": "SELECT month, SUM(amount) as total_expenses FROM expenses GROUP BY month ORDER BY month DESC; and SELECT month, SUM(amount_paid) as total_collections FROM invoices GROUP BY month ORDER BY month DESC"
+       },
+       {
+        "tool": "calculate_runway",
+        "intent": "Compute the net monthly burn rate (expenses minus collections), including low/high bounds, as of today (2026-04-30)"
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Report the net monthly cash burn figure clearly, note whether the company is net cash-positive or negative, flag any notable trend (e.g. burn accelerating or decelerating), and highlight any months with unusual spikes"
+       }
+      ]
+     },
+     "input_tokens": 1416,
+     "output_tokens": 291,
+     "latency_s": 6.473
+    }
+   },
+   {
+    "ts": 8.840957880020142,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2841,
+     "output_tokens": 148,
+     "latency_s": 2.367,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 97
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      }
+     ]
+    }
+   },
+   {
+    "ts": 8.840978622436523,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_2dae54678b3947e4"
+    }
+   },
+   {
+    "ts": 8.842418670654297,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_2dae54678b3947e4",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 11.992629766464233,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "end_turn",
+     "input_tokens": 3152,
+     "output_tokens": 219,
+     "latency_s": 3.15,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 858
+      }
+     ]
+    }
+   },
+   {
+    "ts": 11.992636680603027,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 2,
+     "final_text": "<answer>\nThe company is losing cash at a net monthly burn rate of $34,073, after accounting for customer collections of $93,444 against total monthly spending of $127,517.\n\nNumbers:\n- Monthly cash loss: $34,073\n- Monthly collections: $93,444\n- Monthly spending: $127,517\n- Current cash balance: $220,778\n- Runway: 6.48 months\n- Cash direction: losing cash\n\nRisks:\n- The runway of 6.48 months is only marginally above the 6-month safety threshold, leaving little buffer for adverse changes.\n- At the current burn rate, cash will be depleted in mid-November 2026 without additional capital or operational changes.\n\nRecommendation:\nThe company is currently losing cash and should prioritize actions to close the $34,073 monthly gap\u2014either by accelerating collections, reducing spending, or raising capital\u2014to extend runway beyond the safety threshold.\n</answer>"
+    }
+   },
+   {
+    "ts": 11.994006872177124,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 11.994015216827393,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "<answer>\nThe company is losing cash at a net monthly burn rate of $34,073, after accounting for customer collections of $93,444 against total monthly spending of $127,517.\n\nNumbers:\n- Monthly cash loss: $34,073\n- Monthly collections: $93,444\n- Monthly spending: $127,517\n- Current cash balance: $220,778\n- Runway: 6.48 months\n- Cash direction: losing cash\n\nRisks:\n- The runway of 6.48 months is only marginally above the 6-month safety threshold, leaving little buffer for adverse changes.\n- At the current burn rate, cash will be depleted in mid-November 2026 without additional capital or operational changes.\n\nRecommendation:\nThe company is currently losing cash and should prioritize actions to close the $34,073 monthly gap\u2014either by accelerating collections, reducing spending, or raising capital\u2014to extend runway beyond the safety threshold.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 12,
+      "matched": 12,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 16.446900367736816,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The answer directly states the net monthly cash burn of $34,073 and explains how it is derived from spending minus collections."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All figures match the CURRENT POSITION and tool result: $34,073 net burn, $127,517 spending, $93,444 collections, $220,778 balance, 6.48 months runway."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion correctly identifies the company as cash-negative, flags that runway is only marginally above the 6-month safety threshold, and recommends closing the gap. No invented facts are present."
+     },
+     "verdict": "PASS",
+     "note": "The answer accurately reports a net monthly cash burn of $34,073, correctly notes the thin margin above the 6-month safety threshold, and gives sound actionable advice."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 9422,
+  "total_output_tokens": 881,
+  "total_cost_usd": 0.025825,
+  "inference_seconds": 16.443,
+  "tool_seconds": 0.001,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 3429,
+    "output": 514,
+    "calls": 2,
+    "seconds": 10.925950050354004
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 5993,
+    "output": 367,
+    "calls": 2,
+    "seconds": 5.516824960708618
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

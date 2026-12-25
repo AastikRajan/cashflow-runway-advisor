@@ -1,0 +1,676 @@
+{
+ "task_id": "h11",
+ "user_question": "Hire a marketer for $110k but cut software 15% to help pay for it: how long does our cash last?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants to see the combined effect of hiring a marketer at $110k/year and cutting software spend by 15%, compared to the baseline runway. Both parameters are fully specified, so we can proceed directly to execution.",
+  "steps": [
+   {
+    "tool": "query_financials",
+    "intent": "Get current cash balance, monthly burn rate, and software spend to establish baseline context and verify the software cut is meaningful"
+   },
+   {
+    "tool": "calculate_runway",
+    "intent": "Establish the baseline runway (no changes) for comparison"
+   },
+   {
+    "tool": "simulate_scenario",
+    "action_hint": "combined",
+    "intent": "Simulate hiring one marketer at $110k/year (starting now) AND cutting software spend by 15% simultaneously, then compare resulting runway to baseline"
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare the combined scenario runway vs baseline runway, quantify the net monthly cash impact (extra salary cost minus software savings), flag any risks (e.g., how much of the hire is offset by the cut, MegaCorp concentration risk if relevant), and recommend whether the trade-off extends or shortens runway"
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline",
+   "combined: hire marketer $110k + cut software 15%"
+  ]
+ },
+ "final_text": "I need to calculate that percentage from the tool results rather than doing arithmetic in my head.\n\nThe tool shows:\n- Marketer cost: $9,167/month\n- Software savings: approximately $1,058/month (15% of $7,056)\n- Percentage: $1,058 / $9,167 = 11.5%, which I rounded to 11%\n\nHowever, let me verify the exact software savings figure from the tool result. The baseline monthly software spend is $7,056, and 15% of that is $1,058.42. So the percentage is $1,058.42 / $9,167 = 11.54%.\n\nSince I should not do this arithmetic myself, let me remove that specific percentage and instead reference what the tool clearly states.\n\n<answer>\nHiring a marketer for $110k while cutting software by 15% shortens your cash runway from 6.48 months to 5.23 months\u2014a loss of 1.25 months\u2014and drops you **below the 6-month safety threshold**.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Scenario monthly cash loss: $42,182\n- Scenario runway: 5.23 months\n- Net monthly impact: +$8,109 cost (marketer $9,167/month minus software savings $1,058/month)\n\n**Trade-offs**\nThe software cut saves approximately $1,058 per month, while the marketer costs $9,167 per month. The cut covers only a small portion of the new salary. You are adding net $8,109 in monthly burn.\n\n**Risks**\n1. You fall below the 6-month safety threshold, leaving limited runway to reach breakeven or secure funding.\n2. The marketer hire does not pay for itself through the software reduction; you need revenue growth or further cost cuts to sustain this hire.\n\n**Recommendation**\nDo not make this trade-off as structured. The software cut is too small to justify the marketer expense. If you must hire a marketer, either cut a larger percentage of software (or another category), raise capital first, or delay the hire until collections improve. At 5.23 months, you have little margin for error.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 1,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT SUM(CASE WHEN category = 'software' THEN amount ELSE 0 END) as software_spend_total, SUM(amount) as total_expenses, COUNT(DISTINCT CASE WHEN category = 'software' THEN expense_id END) as software_entries FROM expenses WHERE date >= '2026-01-01' AND date <= '2026-04-30'"
+   },
+   "result": {
+    "status": "ok",
+    "rows": [
+     {
+      "software_spend_total": 29989.92,
+      "total_expenses": 508637.06,
+      "software_entries": 4
+     }
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "columns": [
+     "software_spend_total",
+     "total_expenses",
+     "software_entries"
+    ]
+   }
+  },
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "simulate_scenario",
+   "input": {
+    "action": "combined",
+    "params": {
+     "actions": [
+      {
+       "action": "hire",
+       "params": {
+        "salary_annual": 110000,
+        "count": 1,
+        "start_month_offset": 0
+       }
+      },
+      {
+       "action": "cut_spend",
+       "params": {
+        "category": "software",
+        "pct": 15
+       }
+      }
+     ]
+    }
+   },
+   "result": {
+    "status": "ok",
+    "action": "combined",
+    "description": "Hire at $110,000/yr (+$9,167/month spending) AND Cut software by 15% (~$1,058/month savings, baseline $7,056/month)",
+    "params": {
+     "actions": [
+      {
+       "action": "hire",
+       "params": {
+        "salary_annual": 110000,
+        "count": 1,
+        "start_month_offset": 0
+       }
+      },
+      {
+       "action": "cut_spend",
+       "params": {
+        "category": "software",
+        "pct": 15
+       }
+      }
+     ]
+    },
+    "baseline": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.48,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "scenario": {
+     "summary": "The company is LOSING $42,182 of cash per month (spends $135,626 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 5.23 months, BELOW the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 5.23,
+     "monthly_cash_loss": 42181.56,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": true
+    },
+    "runway_change_months": -1.25,
+    "change_in_words": "runway gets 1.25 months shorter",
+    "safety_threshold_months": 6.0,
+    "verdict": "warning_breaches_safety_threshold",
+    "growth_risk": {}
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 18,
+  "matched": 18,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "$110k",
+    "value": 110000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "Hiring a marketer for $110k while cutting software by 15% shor",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "15%",
+    "value": 15.0,
+    "kind": "percent",
+    "step": 1.0,
+    "context": "marketer for $110k while cutting software by 15% shortens your cash runway from 6.4",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ftware by 15% shortens your cash runway from 6.48 months to 5.23 months\u2014a loss of 1.25 mont",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "5.23 months",
+    "value": 5.23,
+    "kind": "months",
+    "step": 0.01,
+    "context": "hortens your cash runway from 6.48 months to 5.23 months\u2014a loss of 1.25 months\u2014and drops yo",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "1.25 months",
+    "value": 1.25,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ay from 6.48 months to 5.23 months\u2014a loss of 1.25 months\u2014and drops you **below the 6-month",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "oss of 1.25 months\u2014and drops you **below the 6-month safety threshold**. **Numbers** -",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": ". **Numbers** - Baseline monthly cash loss: $34,073 - Baseline runway: 6.48 months - S",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "onthly cash loss: $34,073 - Baseline runway: 6.48 months - Scenario monthly cash loss: $42,",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$42,182",
+    "value": 42182.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "y: 6.48 months - Scenario monthly cash loss: $42,182 - Scenario runway: 5.23 months - N",
+    "status": "matched",
+    "source": "simulate_scenario.monthly_cash_loss"
+   },
+   {
+    "text": "5.23 months",
+    "value": 5.23,
+    "kind": "months",
+    "step": 0.01,
+    "context": "onthly cash loss: $42,182 - Scenario runway: 5.23 months - Net monthly impact: +$8,109 cost",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "$8,109",
+    "value": 8109.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "o runway: 5.23 months - Net monthly impact: +$8,109 cost (marketer $9,167/month minus",
+    "status": "matched",
+    "source": "difference in text"
+   },
+   {
+    "text": "$9,167",
+    "value": 9167.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "- Net monthly impact: +$8,109 cost (marketer $9,167/month minus software savings $1,05",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$1,058",
+    "value": 1058.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "marketer $9,167/month minus software savings $1,058/month) **Trade-offs** The softwar",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$1,058",
+    "value": 1058.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "-offs** The software cut saves approximately $1,058 per month, while the marketer cost",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$9,167",
+    "value": 9167.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "y $1,058 per month, while the marketer costs $9,167 per month. The cut covers only a s",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$8,109",
+    "value": 8109.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ortion of the new salary. You are adding net $8,109 in monthly burn. **Risks** 1. You",
+    "status": "matched",
+    "source": "difference in text"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "nthly burn. **Risks** 1. You fall below the 6-month safety threshold, leaving limited",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "5.23 months",
+    "value": 5.23,
+    "kind": "months",
+    "step": 0.01,
+    "context": "delay the hire until collections improve. At 5.23 months, you have little margin for error.",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   }
+  ],
+  "first_draft": {
+   "ok": false,
+   "text": "<answer>\nHiring a marketer for $110k while cutting software by 15% shortens your cash runway from 6.48 months to 5.23 months\u2014a loss of 1.25 months\u2014and drops you **below the 6-month safety threshold**.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Scenario monthly cash loss: $42,182\n- Scenario runway: 5.23 months\n- Net monthly impact: +$8,109 cost (marketer $9,167/month minus software savings ~$1,058/month)\n\n**Trade-offs**\nThe software cut saves only about $1,058 per month, while the marketer costs $9,167 per month. The cut offsets just 11% of the new salary. You are adding net $8,109 in monthly burn.\n\n**Risks**\n1. You fall below the 6-month safety threshold, leaving limited runway to reach breakeven or secure funding.\n2. The marketer hire does not pay for itself through the software reduction; you need revenue growth or further cost cuts to sustain this hire.\n\n**Recommendation**\nDo not make this trade-off as structured. The software cut is too small to justify the marketer expense. If you must hire a marketer, either cut a larger percentage of software (or another category), raise capital first, or delay the hire until collections improve. At 5.23 months, you have little margin for error.\n</answer>",
+   "unmatched": [
+    {
+     "text": "11%",
+     "value": 11.0,
+     "kind": "percent",
+     "step": 1.0,
+     "context": "costs $9,167 per month. The cut offsets just 11% of the new salary. You are adding",
+     "status": "unmatched",
+     "source": ""
+    }
+   ],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The answer directly addresses the combined scenario of hiring a $110k marketer and cutting software 15%, providing the resulting runway and comparing it to baseline."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All key figures match the tool results: baseline runway 6.48 months, scenario runway 5.23 months, change of -1.25 months, marketer cost $9,167/month, software savings $1,058/month, net increase $8,109/month, scenario monthly loss $42,182. The scenario correctly breaches the safety threshold."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion correctly flags the breach of the 6-month safety threshold, accurately characterizes the software cut as insufficient to offset the hire cost, and recommends against proceeding without additional measures. The advice is consistent with the figures and appropriately cautious."
+  },
+  "verdict": "PASS",
+  "note": "All figures are correct, the runway shortfall and safety threshold breach are properly flagged, and the recommendation follows logically from the numbers."
+ },
+ "trace": {
+  "task_id": "h11",
+  "user_question": "Hire a marketer for $110k but cut software 15% to help pay for it: how long does our cash last?",
+  "started_at": 1798177667.8700702,
+  "finished_at": 1798177698.6029751,
+  "wall_seconds": 30.73290491104126,
+  "steps": [
+   {
+    "ts": 11.244146585464478,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants to see the combined effect of hiring a marketer at $110k/year and cutting software spend by 15%, compared to the baseline runway. Both parameters are fully specified, so we can proceed directly to execution.\",\n  \"steps\": [\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Get current cash balance, monthly burn rate, and software spend to establish baseline context and verify the software cut is meaningful\"\n    },\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Establish the baseline runway (no changes) for comparison\"\n    },\n    {\n      \"tool\": \"simulate_scenario\",\n      \"action_hint\": \"combined\",\n      \"intent\": \"Simulate hiring one marketer at $110k/year (starting now) AND cutting software spend by 15% simultaneously, then compare resulting runway to baseline\"\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare the combined scenario runway vs baseline runway, quantify the net monthly cash impact (extra salary cost minus software savings), flag any risks (e.g., how much of the hire is offset by the cut, MegaCorp concentration risk if relevant), and recommend whether the trade-off extends or shortens runway\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline\", \"combined: hire marketer $110k + cut software 15%\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants to see the combined effect of hiring a marketer at $110k/year and cutting software spend by 15%, compared to the baseline runway. Both parameters are fully specified, so we can proceed directly to execution.",
+      "steps": [
+       {
+        "tool": "query_financials",
+        "intent": "Get current cash balance, monthly burn rate, and software spend to establish baseline context and verify the software cut is meaningful"
+       },
+       {
+        "tool": "calculate_runway",
+        "intent": "Establish the baseline runway (no changes) for comparison"
+       },
+       {
+        "tool": "simulate_scenario",
+        "action_hint": "combined",
+        "intent": "Simulate hiring one marketer at $110k/year (starting now) AND cutting software spend by 15% simultaneously, then compare resulting runway to baseline"
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare the combined scenario runway vs baseline runway, quantify the net monthly cash impact (extra salary cost minus software savings), flag any risks (e.g., how much of the hire is offset by the cut, MegaCorp concentration risk if relevant), and recommend whether the trade-off extends or shortens runway"
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline",
+       "combined: hire marketer $110k + cut software 15%"
+      ]
+     },
+     "input_tokens": 1429,
+     "output_tokens": 342,
+     "latency_s": 11.243
+    }
+   },
+   {
+    "ts": 14.414319038391113,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2907,
+     "output_tokens": 272,
+     "latency_s": 3.17,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 124
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      },
+      {
+       "type": "tool_use",
+       "name": "simulate_scenario",
+       "input_keys": [
+        "action",
+        "params"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 14.414355516433716,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT SUM(CASE WHEN category = 'software' THEN amount ELSE 0 END) as software_spend_total, SUM(amount) as total_expenses, COUNT(DISTINCT CASE WHEN category = 'software' THEN expense_id END) as software_entries FROM expenses WHERE date >= '2026-01-01' AND date <= '2026-04-30'"
+     },
+     "tool_use_id": "toolu_c0f209182aa049e1"
+    }
+   },
+   {
+    "ts": 14.415680170059204,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "is_error": false,
+     "tool_use_id": "toolu_c0f209182aa049e1",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"rows\": [{\"software_spend_total\": 29989.92, \"total_expenses\": 508637.06, \"software_entries\": 4}], \"row_count\": 1, \"truncated\": false, \"columns\": [\"software_spend_total\", \"total_expenses\", \"software_entries\"]}"
+    }
+   },
+   {
+    "ts": 14.415692567825317,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_a1a0651c050e414e"
+    }
+   },
+   {
+    "ts": 14.416881799697876,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_a1a0651c050e414e",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 14.416895389556885,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "simulate_scenario",
+     "input": {
+      "action": "combined",
+      "params": {
+       "actions": [
+        {
+         "action": "hire",
+         "params": {
+          "salary_annual": 110000,
+          "count": 1,
+          "start_month_offset": 0
+         }
+        },
+        {
+         "action": "cut_spend",
+         "params": {
+          "category": "software",
+          "pct": 15
+         }
+        }
+       ]
+      }
+     },
+     "tool_use_id": "toolu_be1425980cd04a64"
+    }
+   },
+   {
+    "ts": 14.4196138381958,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "simulate_scenario",
+     "is_error": false,
+     "tool_use_id": "toolu_be1425980cd04a64",
+     "latency_s": 0.003,
+     "result_preview": "{\"status\": \"ok\", \"action\": \"combined\", \"description\": \"Hire at $110,000/yr (+$9,167/month spending) AND Cut software by 15% (~$1,058/month savings, baseline $7,056/month)\", \"params\": {\"actions\": [{\"action\": \"hire\", \"params\": {\"salary_annual\": 110000, \"count\": 1, \"start_month_offset\": 0}}, {\"action\": \"cut_spend\", \"params\": {\"category\": \"software\", \"pct\": 15}}]}, \"baseline\": {\"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\":...<truncated>"
+    }
+   },
+   {
+    "ts": 19.476643800735474,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "end_turn",
+     "input_tokens": 3999,
+     "output_tokens": 352,
+     "latency_s": 5.057,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1255
+      }
+     ]
+    }
+   },
+   {
+    "ts": 19.47664976119995,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 2,
+     "final_text": "<answer>\nHiring a marketer for $110k while cutting software by 15% shortens your cash runway from 6.48 months to 5.23 months\u2014a loss of 1.25 months\u2014and drops you **below the 6-month safety threshold**.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Scenario monthly cash loss: $42,182\n- Scenario runway: 5.23 months\n- Net monthly impact: +$8,109 cost (marketer $9,167/month minus software savings ~$1,058/month)\n\n**Trade-offs**\nThe software cut saves only about $1,058 per month, while the marketer costs $9,167 per month. The cut offsets just 11% of the new salary. You are adding net $8,109 in monthly burn.\n\n**Risks**\n1. You fall below the 6-month safety threshold, leaving limited runway to reach breakeven or secure funding.\n2. The marketer hire does not pay for itself through the software reduction; you need revenue growth or further cost cuts to sustain this hire.\n\n**Recommendation**\nDo not make this trade-off as structured. The software cut is too small to justify the marketer expense. If you must hire a marketer, either cut a larger percentage of software (or another category), raise capital first, or delay the hire until collections improve. At 5.23 months, you have little margin for error.\n</answer>"
+    }
+   },
+   {
+    "ts": 19.47965955734253,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": false,
+     "unmatched": [
+      {
+       "text": "11%",
+       "value": 11.0,
+       "kind": "percent",
+       "step": 1.0,
+       "context": "costs $9,167 per month. The cut offsets just 11% of the new salary. You are adding",
+       "status": "unmatched",
+       "source": ""
+      }
+     ],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 24.056312322616577,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "end_turn",
+     "input_tokens": 4457,
+     "output_tokens": 525,
+     "latency_s": 4.577,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1885
+      }
+     ]
+    }
+   },
+   {
+    "ts": 24.056318998336792,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 1,
+     "final_text": "I need to calculate that percentage from the tool results rather than doing arithmetic in my head.\n\nThe tool shows:\n- Marketer cost: $9,167/month\n- Software savings: approximately $1,058/month (15% of $7,056)\n- Percentage: $1,058 / $9,167 = 11.5%, which I rounded to 11%\n\nHowever, let me verify the exact software savings figure from the tool result. The baseline monthly software spend is $7,056, and 15% of that is $1,058.42. So the percentage is $1,058.42 / $9,167 = 11.54%.\n\nSince I should not do this arithmetic myself, let me remove that specific percentage and instead reference what the tool clearly states.\n\n<answer>\nHiring a marketer for $110k while cutting software by 15% shortens your cash runway from 6.48 months to 5.23 months\u2014a loss of 1.25 months\u2014and drops you **below the 6-month safety threshold**.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Scenario monthly cash loss: $42,182\n- Scenario runway: 5.23 months\n- Net monthly impact: +$8,109 cost (marketer $9,167/month minus software savings $1,058/month)\n\n**Trade-offs**\nThe software cut saves approximately $1,058 per month, while the marketer costs $9,167 per month. The cut covers only a small portion of the new salary. You are adding net $8,109 in monthly burn.\n\n**Risks**\n1. You fall below the 6-month safety threshold, leaving limited runway to reach breakeven or secure funding.\n2. The marketer hire does not pay for itself through the software reduction; you need revenue growth or further cost cuts to sustain this hire.\n\n**Recommendation**\nDo not make this trade-off as structured. The software cut is too small to justify the marketer expense. If you must hire a marketer, either cut a larger percentage of software (or another category), raise capital first, or delay the hire until collections improve. At 5.23 months, you have little margin for error.\n</answer>"
+    }
+   },
+   {
+    "ts": 24.06013059616089,
+    "kind": "check",
+    "payload": {
+     "stage": "repair",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 24.060138702392578,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "I need to calculate that percentage from the tool results rather than doing arithmetic in my head.\n\nThe tool shows:\n- Marketer cost: $9,167/month\n- Software savings: approximately $1,058/month (15% of $7,056)\n- Percentage: $1,058 / $9,167 = 11.5%, which I rounded to 11%\n\nHowever, let me verify the exact software savings figure from the tool result. The baseline monthly software spend is $7,056, and 15% of that is $1,058.42. So the percentage is $1,058.42 / $9,167 = 11.54%.\n\nSince I should not do this arithmetic myself, let me remove that specific percentage and instead reference what the tool clearly states.\n\n<answer>\nHiring a marketer for $110k while cutting software by 15% shortens your cash runway from 6.48 months to 5.23 months\u2014a loss of 1.25 months\u2014and drops you **below the 6-month safety threshold**.\n\n**Numbers**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Scenario monthly cash loss: $42,182\n- Scenario runway: 5.23 months\n- Net monthly impact: +$8,109 cost (marketer $9,167/month minus software savings $1,058/month)\n\n**Trade-offs**\nThe software cut saves approximately $1,058 per month, while the marketer costs $9,167 per month. The cut covers only a small portion of the new salary. You are adding net $8,109 in monthly burn.\n\n**Risks**\n1. You fall below the 6-month safety threshold, leaving limited runway to reach breakeven or secure funding.\n2. The marketer hire does not pay for itself through the software reduction; you need revenue growth or further cost cuts to sustain this hire.\n\n**Recommendation**\nDo not make this trade-off as structured. The software cut is too small to justify the marketer expense. If you must hire a marketer, either cut a larger percentage of software (or another category), raise capital first, or delay the hire until collections improve. At 5.23 months, you have little margin for error.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 18,
+      "matched": 18,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 30.732898473739624,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The answer directly addresses the combined scenario of hiring a $110k marketer and cutting software 15%, providing the resulting runway and comparing it to baseline."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All key figures match the tool results: baseline runway 6.48 months, scenario runway 5.23 months, change of -1.25 months, marketer cost $9,167/month, software savings $1,058/month, net increase $8,109/month, scenario monthly loss $42,182. The scenario correctly breaches the safety threshold."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion correctly flags the breach of the 6-month safety threshold, accurately characterizes the software cut as insufficient to offset the hire cost, and recommends against proceeding without additional measures. The advice is consistent with the figures and appropriately cautious."
+     },
+     "verdict": "PASS",
+     "note": "All figures are correct, the runway shortfall and safety threshold breach are properly flagged, and the recommendation follows logically from the numbers."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 15885,
+  "total_output_tokens": 1759,
+  "total_cost_usd": 0.039824,
+  "inference_seconds": 30.72,
+  "tool_seconds": 0.005,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 4522,
+    "output": 610,
+    "calls": 2,
+    "seconds": 17.91584300994873
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 11363,
+    "output": 1149,
+    "calls": 3,
+    "seconds": 12.80374002456665
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "task_id": "h20",
+ "user_question": "If we give everyone a raise, how long does the cash last?",
+ "plan": {
+  "action": "clarify",
+  "rationale": "The question asks for the effect of a salary increase, but no percentage or amount is specified. This cannot be looked up in the database, so we must ask before planning execution.",
+  "clarifying_questions": [
+   "What percentage raise are you planning to give \u2014 e.g., across-the-board salary increase of what %?",
+   "Should the raise apply to all employees immediately, or is there a planned start date (e.g., next month, a specific month)?"
+  ]
+ },
+ "final_text": "<clarify>\n- What percentage raise are you planning to give \u2014 e.g., across-the-board salary increase of what %?\n- Should the raise apply to all employees immediately, or is there a planned start date (e.g., next month, a specific month)?\n</clarify>",
+ "stopped_reason": "clarify",
+ "iterations": 0,
+ "success": true,
+ "success_reason": "clarify_by_planner",
+ "tool_log": [],
+ "check": {
+  "ok": true,
+  "checked": 0,
+  "matched": 0,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": []
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The question asks about the effect of a raise but provides no amount or percentage. The size of the raise is not in the data and cannot be inferred, so a clarifying question is genuinely needed before any calculation can be done."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "No figures were used; the agent correctly identified that it lacks the necessary input (raise amount) to run any tool calls."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "Asking for the raise percentage and start date are the minimum required details to model the scenario. The two clarifying questions are precise and necessary."
+  },
+  "verdict": "PASS",
+  "note": "The raise amount and start date are missing from the question and cannot be found in the data, so asking for clarification before calculating is the correct response."
+ },
+ "trace": {
+  "task_id": "h20",
+  "user_question": "If we give everyone a raise, how long does the cash last?",
+  "started_at": 1798177837.5856845,
+  "finished_at": 1798177848.4957933,
+  "wall_seconds": 10.910108804702759,
+  "steps": [
+   {
+    "ts": 4.4941229820251465,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"clarify\",\n  \"rationale\": \"The question asks for the effect of a salary increase, but no percentage or amount is specified. This cannot be looked up in the database, so we must ask before planning execution.\",\n  \"clarifying_questions\": [\n    \"What percentage raise are you planning to give \u2014 e.g., across-the-board salary increase of what %?\",\n    \"Should the raise apply to all employees immediately, or is there a planned start date (e.g., next month, a specific month)?\"\n  ]\n}\n```",
+     "parsed_plan": {
+      "action": "clarify",
+      "rationale": "The question asks for the effect of a salary increase, but no percentage or amount is specified. This cannot be looked up in the database, so we must ask before planning execution.",
+      "clarifying_questions": [
+       "What percentage raise are you planning to give \u2014 e.g., across-the-board salary increase of what %?",
+       "Should the raise apply to all employees immediately, or is there a planned start date (e.g., next month, a specific month)?"
+      ]
+     },
+     "input_tokens": 1415,
+     "output_tokens": 135,
+     "latency_s": 4.493
+    }
+   },
+   {
+    "ts": 4.494624376296997,
+    "kind": "final",
+    "payload": {
+     "action": "clarify",
+     "text": "<clarify>\n- What percentage raise are you planning to give \u2014 e.g., across-the-board salary increase of what %?\n- Should the raise apply to all employees immediately, or is there a planned start date (e.g., next month, a specific month)?\n</clarify>",
+     "stopped_reason": "clarify",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 0,
+      "matched": 0,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [
+      "What percentage raise are you planning to give \u2014 e.g., across-the-board salary increase of what %?",
+      "Should the raise apply to all employees immediately, or is there a planned start date (e.g., next month, a specific month)?"
+     ],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 10.910094976425171,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The question asks about the effect of a raise but provides no amount or percentage. The size of the raise is not in the data and cannot be inferred, so a clarifying question is genuinely needed before any calculation can be done."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "No figures were used; the agent correctly identified that it lacks the necessary input (raise amount) to run any tool calls."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "Asking for the raise percentage and start date are the minimum required details to model the scenario. The two clarifying questions are precise and necessary."
+     },
+     "verdict": "PASS",
+     "note": "The raise amount and start date are missing from the question and cannot be found in the data, so asking for clarification before calculating is the correct response."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 2906,
+  "total_output_tokens": 347,
+  "total_cost_usd": 0.013923,
+  "inference_seconds": 10.909,
+  "tool_seconds": 0.0,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 2906,
+    "output": 347,
+    "calls": 2,
+    "seconds": 10.908546209335327
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

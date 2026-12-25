@@ -1,0 +1,77 @@
+{
+ "task_id": "h07",
+ "user_question": "An investor offers a $250,000 bridge. How far does that take us?",
+ "plan": {
+  "action": "clarify",
+  "rationale": "To calculate how far a $250,000 bridge takes the company, the executor needs the current cash balance and monthly burn rate \u2014 neither of which can be assumed without querying financials first. Additionally, the structure of the bridge (equity, debt with repayment terms, convertible note) may affect net cash impact and is unspecified.",
+  "clarifying_questions": [
+   "Should we calculate your current burn rate and cash balance from the financial data on file, or do you have specific figures in mind (e.g., a particular month's snapshot)?",
+   "What are the terms of the bridge \u2014 is it straight cash with no repayment obligation in the near term (e.g., convertible note or equity), or does it come with monthly debt service that would offset the benefit?",
+   "Are there any planned changes to spending or revenue in the next 6\u201312 months we should factor in (e.g., a pending hire, a large contract closing), or should we model current run-rate as the baseline?"
+  ]
+ },
+ "final_text": "<clarify>\n- Should we calculate your current burn rate and cash balance from the financial data on file, or do you have specific figures in mind (e.g., a particular month's snapshot)?\n- What are the terms of the bridge \u2014 is it straight cash with no repayment obligation in the near term (e.g., convertible note or equity), or does it come with monthly debt service that would offset the benefit?\n- Are there any planned changes to spending or revenue in the next 6\u201312 months we should factor in (e.g., a pending hire, a large contract closing), or should we model current run-rate as the baseline?\n</clarify>",
+ "stopped_reason": "clarify",
+ "iterations": 0,
+ "success": true,
+ "success_reason": "clarify_appropriate",
+ "trace": {
+  "task_id": "h07",
+  "user_question": "An investor offers a $250,000 bridge. How far does that take us?",
+  "started_at": 1798175937.6090448,
+  "finished_at": 1798175945.2585735,
+  "wall_seconds": 7.649528741836548,
+  "steps": [
+   {
+    "ts": 7.649519205093384,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"clarify\",\n  \"rationale\": \"To calculate how far a $250,000 bridge takes the company, the executor needs the current cash balance and monthly burn rate \u2014 neither of which can be assumed without querying financials first. Additionally, the structure of the bridge (equity, debt with repayment terms, convertible note) may affect net cash impact and is unspecified.\",\n  \"clarifying_questions\": [\n    \"Should we calculate your current burn rate and cash balance from the financial data on file, or do you have specific figures in mind (e.g., a particular month's snapshot)?\",\n    \"What are the terms of the bridge \u2014 is it straight cash with no repayment obligation in the near term (e.g., convertible note or equity), or does it come with monthly debt service that would offset the benefit?\",\n    \"Are there any planned changes to spending or revenue in the next 6\u201312 months we should factor in (e.g., a pending hire, a large contract closing), or should we model current run-rate as the baseline?\"\n  ]\n}\n```",
+     "parsed_plan": {
+      "action": "clarify",
+      "rationale": "To calculate how far a $250,000 bridge takes the company, the executor needs the current cash balance and monthly burn rate \u2014 neither of which can be assumed without querying financials first. Additionally, the structure of the bridge (equity, debt with repayment terms, convertible note) may affect net cash impact and is unspecified.",
+      "clarifying_questions": [
+       "Should we calculate your current burn rate and cash balance from the financial data on file, or do you have specific figures in mind (e.g., a particular month's snapshot)?",
+       "What are the terms of the bridge \u2014 is it straight cash with no repayment obligation in the near term (e.g., convertible note or equity), or does it come with monthly debt service that would offset the benefit?",
+       "Are there any planned changes to spending or revenue in the next 6\u201312 months we should factor in (e.g., a pending hire, a large contract closing), or should we model current run-rate as the baseline?"
+      ]
+     },
+     "input_tokens": 1242,
+     "output_tokens": 253,
+     "latency_s": 7.649
+    }
+   },
+   {
+    "ts": 7.6495280265808105,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "clarify",
+     "iterations": 0,
+     "final_text": "<clarify>\n- Should we calculate your current burn rate and cash balance from the financial data on file, or do you have specific figures in mind (e.g., a particular month's snapshot)?\n- What are the terms of the bridge \u2014 is it straight cash with no repayment obligation in the near term (e.g., convertible note or equity), or does it come with monthly debt service that would offset the benefit?\n- Are there any planned changes to spending or revenue in the next 6\u201312 months we should factor in (e.g., a pending hire, a large contract closing), or should we model current run-rate as the baseline?\n</clarify>"
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 1242,
+  "total_output_tokens": 253,
+  "total_cost_usd": 0.007521,
+  "inference_seconds": 7.649,
+  "tool_seconds": 0.0,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 1242,
+    "output": 253,
+    "calls": 1,
+    "seconds": 7.649486541748047
+   }
+  }
+ },
+ "tool_log": [],
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

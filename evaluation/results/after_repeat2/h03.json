@@ -1,0 +1,643 @@
+{
+ "task_id": "h03",
+ "user_question": "If you average the last six months instead of three, how many months of cash do we have?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants runway calculated using a 6-month average burn rate instead of the default 3-month average. This requires querying the last 6 months of financial data and then calculating runway with that adjusted burn figure.",
+  "steps": [
+   {
+    "tool": "query_financials",
+    "intent": "Retrieve monthly net cash flow for the last 6 months (November 2025 through April 2026) from cash_snapshots, invoices, and expenses to compute the 6-month average burn/gain rate"
+   },
+   {
+    "tool": "calculate_runway",
+    "intent": "Calculate runway using the 6-month average monthly net cash flow as the burn rate input, alongside the current cash balance as of 2026-04-30, to determine how many months of cash remain"
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare the 6-month average runway result to the standard 3-month average baseline, highlight any material difference, note which period had higher or lower burn, and flag any risks if the runway is short"
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline (3-month avg)",
+   "6-month avg"
+  ]
+ },
+ "final_text": "<answer>\nUsing a 6-month average burn rate instead of 3 months, you have **7.37 months of cash runway**\u2014compared to 6.48 months with the 3-month average. The longer lookback window captures lower burn in earlier months, improving your outlook by about 0.9 months.\n\n**Numbers**\n- Cash balance (as of 2026-04-30): $220,778\n- 3-month average runway: 6.48 months\n- 6-month average runway: 7.37 months\n- 6-month average monthly cash loss: $29,956\n- 6-month average monthly collections: $97,026\n- 6-month average monthly spending: $126,982\n\n**Trade-offs**\nThe 6-month view shows lower average burn ($29,956/month vs. $34,073/month over 3 months), suggesting recent months had higher losses. The longer average smooths volatility but both windows keep you above the 6-month safety threshold.\n\n**Risks**\nRunway is tight either way\u2014you are losing cash and both windows land close to or just above your safety threshold. Even at the improved 6-month rate, cash runs out in 7.37 months, leaving little margin for surprises.\n\n**Recommendation**\nThe 6-month average is more forgiving but does not change the core picture: you need to either cut spending, grow collections, or raise capital within the next 7\u20138 months. Focus on the highest-impact levers (customer payment delays, hiring, or customer concentration risk) to extend runway beyond your safety target.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 3,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "malformed_tool_call",
+   "input": {
+    "received": "{\"name\": \"query_financials\", \"sql\": \"SELECT snapshot_date, cash_balance, collections_in_month, expenses_in_month FROM cash_snapshots WHERE snapshot_date >= '2025-11-30' AND snapshot_date <= '2026-04-30' ORDER BY snapshot_date\"}}"
+   },
+   "result": {
+    "status": "error",
+    "error": "unknown tool 'malformed_tool_call'"
+   }
+  },
+  {
+   "tool": "calculate_runway",
+   "input": {
+    "burn_window_months": 3
+   },
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "calculate_runway",
+   "input": {
+    "burn_window_months": 6
+   },
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $29,956 of cash per month (spends $126,982 and collects $97,026 per month). At this rate cash of $220,778 RUNS OUT after 7.37 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 126982.03,
+    "monthly_collections": 97025.77,
+    "monthly_cash_loss": 29956.26,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 7.37,
+    "runway_low": 6.74,
+    "runway_high": 8.12,
+    "spending_stdev": 2777.64,
+    "hypothetical": false,
+    "burn_window_months": 6,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 28,
+  "matched": 28,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "Using a 6-month average burn rate instead of 3 mon",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "3 months",
+    "value": 3.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "Using a 6-month average burn rate instead of 3 months, you have **7.37 months of cash ru",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "7.37 months",
+    "value": 7.37,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ge burn rate instead of 3 months, you have **7.37 months of cash runway**\u2014compared to 6.48",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "e **7.37 months of cash runway**\u2014compared to 6.48 months with the 3-month average. The long",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "3-month",
+    "value": 3.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "sh runway**\u2014compared to 6.48 months with the 3-month average. The longer lookback windo",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "0.9 months",
+    "value": 0.9,
+    "kind": "months",
+    "step": 0.1,
+    "context": "lier months, improving your outlook by about 0.9 months. **Numbers** - Cash balance (as o",
+    "status": "matched",
+    "source": "difference in runway_months"
+   },
+   {
+    "text": "$220,778",
+    "value": 220778.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "Numbers** - Cash balance (as of 2026-04-30): $220,778 - 3-month average runway: 6.48 mon",
+    "status": "matched",
+    "source": "calculate_runway.cash_balance"
+   },
+   {
+    "text": "3-month",
+    "value": 3.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "Cash balance (as of 2026-04-30): $220,778 - 3-month average runway: 6.48 months - 6-mo",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "6-04-30): $220,778 - 3-month average runway: 6.48 months - 6-month average runway: 7.37 mon",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": ",778 - 3-month average runway: 6.48 months - 6-month average runway: 7.37 months - 6-mo",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "7.37 months",
+    "value": 7.37,
+    "kind": "months",
+    "step": 0.01,
+    "context": "unway: 6.48 months - 6-month average runway: 7.37 months - 6-month average monthly cash los",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "nths - 6-month average runway: 7.37 months - 6-month average monthly cash loss: $29,956",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$29,956",
+    "value": 29956.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "months - 6-month average monthly cash loss: $29,956 - 6-month average monthly collecti",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "6-month average monthly cash loss: $29,956 - 6-month average monthly collections: $97,0",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$97,026",
+    "value": 97026.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "9,956 - 6-month average monthly collections: $97,026 - 6-month average monthly spending",
+    "status": "matched",
+    "source": "calculate_runway.monthly_collections"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "month average monthly collections: $97,026 - 6-month average monthly spending: $126,982",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$126,982",
+    "value": 126982.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "$97,026 - 6-month average monthly spending: $126,982 **Trade-offs** The 6-month view s",
+    "status": "matched",
+    "source": "calculate_runway.monthly_spending"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "nthly spending: $126,982 **Trade-offs** The 6-month view shows lower average burn ($29",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$29,956",
+    "value": 29956.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "* The 6-month view shows lower average burn ($29,956/month vs. $34,073/month over 3 mon",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "shows lower average burn ($29,956/month vs. $34,073/month over 3 months), suggesting r",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "3 months",
+    "value": 3.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "e burn ($29,956/month vs. $34,073/month over 3 months), suggesting recent months had hig",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "latility but both windows keep you above the 6-month safety threshold. **Risks** Runwa",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "your safety threshold. Even at the improved 6-month rate, cash runs out in 7.37 months",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "7.37 months",
+    "value": 7.37,
+    "kind": "months",
+    "step": 0.01,
+    "context": "the improved 6-month rate, cash runs out in 7.37 months, leaving little margin for surpris",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "argin for surprises. **Recommendation** The 6-month average is more forgiving but does",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "7",
+    "value": 7.0,
+    "kind": "any",
+    "step": 1.0,
+    "context": "ollections, or raise capital within the next 7\u20138 months. Focus on the highest-imp",
+    "status": "matched",
+    "source": "calculate_runway.runway_high"
+   },
+   {
+    "text": "8 months",
+    "value": 8.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "lections, or raise capital within the next 7\u20138 months. Focus on the highest-impact lever",
+    "status": "matched",
+    "source": "calculate_runway.runway_high"
+   },
+   {
+    "text": "2026-04-30",
+    "value": 0,
+    "kind": "date",
+    "step": 0,
+    "context": "2026-04-30",
+    "status": "matched",
+    "source": "data, question or runway"
+   }
+  ],
+  "first_draft": {
+   "ok": true,
+   "text": "<answer>\nUsing a 6-month average burn rate instead of 3 months, you have **7.37 months of cash runway**\u2014compared to 6.48 months with the 3-month average. The longer lookback window captures lower burn in earlier months, improving your outlook by about 0.9 months.\n\n**Numbers**\n- Cash balance (as of 2026-04-30): $220,778\n- 3-month average runway: 6.48 months\n- 6-month average runway: 7.37 months\n- 6-month average monthly cash loss: $29,956\n- 6-month average monthly collections: $97,026\n- 6-month average monthly spending: $126,982\n\n**Trade-offs**\nThe 6-month view shows lower average burn ($29,956/month vs. $34,073/month over 3 months), suggesting recent months had higher losses. The longer average smooths volatility but both windows keep you above the 6-month safety threshold.\n\n**Risks**\nRunway is tight either way\u2014you are losing cash and both windows land close to or just above your safety threshold. Even at the improved 6-month rate, cash runs out in 7.37 months, leaving little margin for surprises.\n\n**Recommendation**\nThe 6-month average is more forgiving but does not change the core picture: you need to either cut spending, grow collections, or raise capital within the next 7\u20138 months. Focus on the highest-impact levers (customer payment delays, hiring, or customer concentration risk) to extend runway beyond your safety target.\n</answer>",
+   "unmatched": [],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The user asked how many months of cash remain using a 6-month average instead of 3-month average. The answer directly provides 7.37 months vs 6.48 months baseline."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "The 3-month figures match CURRENT POSITION exactly ($220,778 cash, $34,073/month loss, 6.48 months). The 6-month figures come directly from the calculate_runway tool call with burn_window_months=6, which returned the correct values used in the answer."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion correctly identifies that the 6-month average shows lower burn (suggesting recent months are worse than earlier ones), both windows remain above the safety threshold, and appropriate warnings about tight runway and need to act are given. The recommendation is actionable and grounded in the figures."
+  },
+  "verdict": "PASS",
+  "note": "Using a 6-month average burn rate gives 7.37 months of runway\u2014about 0.9 months more than the 3-month average\u2014but the company is still losing cash and must take action within 7\u20138 months."
+ },
+ "trace": {
+  "task_id": "h03",
+  "user_question": "If you average the last six months instead of three, how many months of cash do we have?",
+  "started_at": 1798177731.3069682,
+  "finished_at": 1798177755.5606368,
+  "wall_seconds": 24.253668546676636,
+  "steps": [
+   {
+    "ts": 6.948965549468994,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants runway calculated using a 6-month average burn rate instead of the default 3-month average. This requires querying the last 6 months of financial data and then calculating runway with that adjusted burn figure.\",\n  \"steps\": [\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Retrieve monthly net cash flow for the last 6 months (November 2025 through April 2026) from cash_snapshots, invoices, and expenses to compute the 6-month average burn/gain rate\"\n    },\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Calculate runway using the 6-month average monthly net cash flow as the burn rate input, alongside the current cash balance as of 2026-04-30, to determine how many months of cash remain\"\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare the 6-month average runway result to the standard 3-month average baseline, highlight any material difference, note which period had higher or lower burn, and flag any risks if the runway is short\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline (3-month avg)\", \"6-month avg\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants runway calculated using a 6-month average burn rate instead of the default 3-month average. This requires querying the last 6 months of financial data and then calculating runway with that adjusted burn figure.",
+      "steps": [
+       {
+        "tool": "query_financials",
+        "intent": "Retrieve monthly net cash flow for the last 6 months (November 2025 through April 2026) from cash_snapshots, invoices, and expenses to compute the 6-month average burn/gain rate"
+       },
+       {
+        "tool": "calculate_runway",
+        "intent": "Calculate runway using the 6-month average monthly net cash flow as the burn rate input, alongside the current cash balance as of 2026-04-30, to determine how many months of cash remain"
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare the 6-month average runway result to the standard 3-month average baseline, highlight any material difference, note which period had higher or lower burn, and flag any risks if the runway is short"
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline (3-month avg)",
+       "6-month avg"
+      ]
+     },
+     "input_tokens": 1418,
+     "output_tokens": 306,
+     "latency_s": 6.946
+    }
+   },
+   {
+    "ts": 9.787973880767822,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2862,
+     "output_tokens": 212,
+     "latency_s": 2.839,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 99
+      },
+      {
+       "type": "tool_use",
+       "name": "malformed_tool_call",
+       "input_keys": [
+        "received"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 9.787993907928467,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "malformed_tool_call",
+     "input": {
+      "received": "{\"name\": \"query_financials\", \"sql\": \"SELECT snapshot_date, cash_balance, collections_in_month, expenses_in_month FROM cash_snapshots WHERE snapshot_date >= '2025-11-30' AND snapshot_date <= '2026-04-30' ORDER BY snapshot_date\"}}"
+     },
+     "tool_use_id": "toolu_d6471c64fc8840d1"
+    }
+   },
+   {
+    "ts": 9.788343906402588,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "malformed_tool_call",
+     "is_error": true,
+     "tool_use_id": "toolu_d6471c64fc8840d1",
+     "latency_s": 0.0,
+     "result_preview": "{\"status\": \"error\", \"error\": \"unknown tool 'malformed_tool_call'\"}"
+    }
+   },
+   {
+    "ts": 11.750004768371582,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "tool_use",
+     "input_tokens": 3047,
+     "output_tokens": 110,
+     "latency_s": 1.962,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 171
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": [
+        "burn_window_months"
+       ]
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": [
+        "burn_window_months"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 11.750027894973755,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {
+      "burn_window_months": 3
+     },
+     "tool_use_id": "toolu_5d2b94c3f3624f5f"
+    }
+   },
+   {
+    "ts": 11.751646518707275,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_5d2b94c3f3624f5f",
+     "latency_s": 0.002,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 11.751666784286499,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {
+      "burn_window_months": 6
+     },
+     "tool_use_id": "toolu_2a01e15c6f7149ae"
+    }
+   },
+   {
+    "ts": 11.75285267829895,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_2a01e15c6f7149ae",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $29,956 of cash per month (spends $126,982 and collects $97,026 per month). At this rate cash of $220,778 RUNS OUT after 7.37 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 126982.03, \"monthly_collections\": 97025.77, \"monthly_cash_loss\": 29956.26, \"monthly_cash_gain\": 0.0, \"runway_months\": 7.37, \"runway_low\": 6.74, \"runway_high\": 8.12, \"spending_stdev\": 2777.64, \"hypothetical\": false, \"burn_window_months\": 6, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 16.524123907089233,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 3,
+     "stop_reason": "end_turn",
+     "input_tokens": 3652,
+     "output_tokens": 374,
+     "latency_s": 4.771,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1359
+      }
+     ]
+    }
+   },
+   {
+    "ts": 16.524133443832397,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 3,
+     "final_text": "<answer>\nUsing a 6-month average burn rate instead of 3 months, you have **7.37 months of cash runway**\u2014compared to 6.48 months with the 3-month average. The longer lookback window captures lower burn in earlier months, improving your outlook by about 0.9 months.\n\n**Numbers**\n- Cash balance (as of 2026-04-30): $220,778\n- 3-month average runway: 6.48 months\n- 6-month average runway: 7.37 months\n- 6-month average monthly cash loss: $29,956\n- 6-month average monthly collections: $97,026\n- 6-month average monthly spending: $126,982\n\n**Trade-offs**\nThe 6-month view shows lower average burn ($29,956/month vs. $34,073/month over 3 months), suggesting recent months had higher losses. The longer average smooths volatility but both windows keep you above the 6-month safety threshold.\n\n**Risks**\nRunway is tight either way\u2014you are losing cash and both windows land close to or just above your safety threshold. Even at the improved 6-month rate, cash runs out in 7.37 months, leaving little margin for surprises.\n\n**Recommendation**\nThe 6-month average is more forgiving but does not change the core picture: you need to either cut spending, grow collections, or raise capital within the next 7\u20138 months. Focus on the highest-impact levers (customer payment delays, hiring, or customer concentration risk) to extend runway beyond your safety target.\n</answer>"
+    }
+   },
+   {
+    "ts": 16.52667212486267,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 16.526684284210205,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "<answer>\nUsing a 6-month average burn rate instead of 3 months, you have **7.37 months of cash runway**\u2014compared to 6.48 months with the 3-month average. The longer lookback window captures lower burn in earlier months, improving your outlook by about 0.9 months.\n\n**Numbers**\n- Cash balance (as of 2026-04-30): $220,778\n- 3-month average runway: 6.48 months\n- 6-month average runway: 7.37 months\n- 6-month average monthly cash loss: $29,956\n- 6-month average monthly collections: $97,026\n- 6-month average monthly spending: $126,982\n\n**Trade-offs**\nThe 6-month view shows lower average burn ($29,956/month vs. $34,073/month over 3 months), suggesting recent months had higher losses. The longer average smooths volatility but both windows keep you above the 6-month safety threshold.\n\n**Risks**\nRunway is tight either way\u2014you are losing cash and both windows land close to or just above your safety threshold. Even at the improved 6-month rate, cash runs out in 7.37 months, leaving little margin for surprises.\n\n**Recommendation**\nThe 6-month average is more forgiving but does not change the core picture: you need to either cut spending, grow collections, or raise capital within the next 7\u20138 months. Focus on the highest-impact levers (customer payment delays, hiring, or customer concentration risk) to extend runway beyond your safety target.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 28,
+      "matched": 28,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 24.253661394119263,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The user asked how many months of cash remain using a 6-month average instead of 3-month average. The answer directly provides 7.37 months vs 6.48 months baseline."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "The 3-month figures match CURRENT POSITION exactly ($220,778 cash, $34,073/month loss, 6.48 months). The 6-month figures come directly from the calculate_runway tool call with burn_window_months=6, which returned the correct values used in the answer."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion correctly identifies that the 6-month average shows lower burn (suggesting recent months are worse than earlier ones), both windows remain above the safety threshold, and appropriate warnings about tight runway and need to act are given. The recommendation is actionable and grounded in the figures."
+     },
+     "verdict": "PASS",
+     "note": "Using a 6-month average burn rate gives 7.37 months of runway\u2014about 0.9 months more than the 3-month average\u2014but the company is still losing cash and must take action within 7\u20138 months."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 13538,
+  "total_output_tokens": 1301,
+  "total_cost_usd": 0.034047,
+  "inference_seconds": 24.244,
+  "tool_seconds": 0.003,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 3977,
+    "output": 605,
+    "calls": 2,
+    "seconds": 14.672425031661987
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 9561,
+    "output": 696,
+    "calls": 3,
+    "seconds": 9.571831703186035
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

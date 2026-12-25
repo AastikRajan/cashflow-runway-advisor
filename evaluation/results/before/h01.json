@@ -1,0 +1,627 @@
+{
+ "task_id": "h01",
+ "user_question": "Are we cash-flow positive right now, and by how much per month?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants to know current cash-flow status and the monthly net amount. This requires querying recent revenue and expense data, then calculating the net monthly cash flow.",
+  "steps": [
+   {
+    "tool": "query_financials",
+    "intent": "Retrieve the most recent cash_snapshots to get current cash balance trend over the last 3-6 months"
+   },
+   {
+    "tool": "query_financials",
+    "intent": "Sum all paid invoices (revenue collected) grouped by month for the last 3 months to establish average monthly inflows"
+   },
+   {
+    "tool": "query_financials",
+    "intent": "Sum all expenses grouped by month for the last 3 months to establish average monthly outflows"
+   },
+   {
+    "tool": "calculate_runway",
+    "intent": "Compute net monthly cash flow (inflows minus outflows), confirm sign (positive or negative), and provide sensitivity bounds to show how stable or volatile the figure is"
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare inflows vs outflows, state clearly whether the business is cash-flow positive or negative, report the monthly net figure with confidence range, flag any volatility or one-time items that may distort the picture, and disclose risks (e.g. AR timing, seasonal patterns)"
+   }
+  ]
+ },
+ "final_text": "**Observation:** The calculate_runway tool shows a monthly net burn of $34,073 (expenses exceed collections), meaning you are **cash-flow negative**. Your runway is 6.48 months, just barely above the 6-month safety threshold. Let me now synthesize this into a clear answer.\n\n---\n\n<answer>\n**No, you are not cash-flow positive.** You are burning approximately **$34,073 per month** (expenses of ~$127.5K exceed collections of ~$93.4K).\n\n**Numbers:**\n- Current cash balance: $220,778\n- Average monthly collections (3-month): $93,444\n- Average monthly expenses (3-month): $127,517\n- **Monthly net burn: $34,073** (negative cash flow)\n- Runway at current burn rate: 6.48 months (sensitivity range: 6.16\u20136.83 months)\n\n**Trade-offs:**\nYour business is at the edge of safety. With 6.48 months of runway, you have little margin for error. Any acceleration in burn or slowdown in collections could drop you below the 6-month safety threshold within weeks.\n\n**Risks:**\n1. **Revenue volatility:** Collections range from $43K to $141K month-to-month, suggesting heavy AR timing or customer concentration risk. March's $141K spike may not be sustainable.\n2. **Burn stability:** Expenses are consistent (~$127K/month), but the gap between inflows and outflows is widening your cash drawdown.\n3. **Data freshness:** The latest snapshot is April 30, 2026. If you're now in late December 2026, 8 months have elapsed\u2014your actual runway may already be depleted unless collections have improved.\n\n**Recommendation:**\nYou **must immediately** (1) reduce monthly burn by cutting discretionary spend or delaying hires, (2) accelerate AR collections or raise capital, or (3) both. At $34K/month negative burn, you are six months away from insolvency. This is below the safety threshold and requires urgent action.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 8,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "trace": {
+  "task_id": "h01",
+  "user_question": "Are we cash-flow positive right now, and by how much per month?",
+  "started_at": 1798175628.8465192,
+  "finished_at": 1798175697.914413,
+  "wall_seconds": 69.06789374351501,
+  "steps": [
+   {
+    "ts": 8.41257905960083,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants to know current cash-flow status and the monthly net amount. This requires querying recent revenue and expense data, then calculating the net monthly cash flow.\",\n  \"steps\": [\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Retrieve the most recent cash_snapshots to get current cash balance trend over the last 3-6 months\"\n    },\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Sum all paid invoices (revenue collected) grouped by month for the last 3 months to establish average monthly inflows\"\n    },\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Sum all expenses grouped by month for the last 3 months to establish average monthly outflows\"\n    },\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Compute net monthly cash flow (inflows minus outflows), confirm sign (positive or negative), and provide sensitivity bounds to show how stable or volatile the figure is\"\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare inflows vs outflows, state clearly whether the business is cash-flow positive or negative, report the monthly net figure with confidence range, flag any volatility or one-time items that may distort the picture, and disclose risks (e.g. AR timing, seasonal patterns)\"\n    }\n  ]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants to know current cash-flow status and the monthly net amount. This requires querying recent revenue and expense data, then calculating the net monthly cash flow.",
+      "steps": [
+       {
+        "tool": "query_financials",
+        "intent": "Retrieve the most recent cash_snapshots to get current cash balance trend over the last 3-6 months"
+       },
+       {
+        "tool": "query_financials",
+        "intent": "Sum all paid invoices (revenue collected) grouped by month for the last 3 months to establish average monthly inflows"
+       },
+       {
+        "tool": "query_financials",
+        "intent": "Sum all expenses grouped by month for the last 3 months to establish average monthly outflows"
+       },
+       {
+        "tool": "calculate_runway",
+        "intent": "Compute net monthly cash flow (inflows minus outflows), confirm sign (positive or negative), and provide sensitivity bounds to show how stable or volatile the figure is"
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare inflows vs outflows, state clearly whether the business is cash-flow positive or negative, report the monthly net figure with confidence range, flag any volatility or one-time items that may distort the picture, and disclose risks (e.g. AR timing, seasonal patterns)"
+       }
+      ]
+     },
+     "input_tokens": 1240,
+     "output_tokens": 346,
+     "latency_s": 8.413
+    }
+   },
+   {
+    "ts": 12.848896026611328,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2374,
+     "output_tokens": 414,
+     "latency_s": 4.436,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 125
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 12.848915338516235,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT snapshot_date, cash_balance FROM cash_snapshots ORDER BY snapshot_date DESC LIMIT 6"
+     },
+     "tool_use_id": "toolu_953f52997a6247fb"
+    }
+   },
+   {
+    "ts": 12.850199222564697,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "tool_use_id": "toolu_953f52997a6247fb",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"rows\": [{\"snapshot_date\": \"2026-04-30\", \"cash_balance\": 220778.18}, {\"snapshot_date\": \"2026-03-31\", \"cash_balance\": 308045.98}, {\"snapshot_date\": \"2026-02-28\", \"cash_balance\": 292672.04}, {\"snapshot_date\": \"2026-01-31\", \"cash_balance\": 322997.88}, {\"snapshot_date\": \"2025-12-31\", \"cash_balance\": 397978.64}, {\"snapshot_date\": \"2025-11-30\", \"cash_balance\": 418268.77}], \"row_count\": 6, \"truncated\": false, \"columns\": [\"snapshot_date\", \"cash_balance\"]}"
+    }
+   },
+   {
+    "ts": 16.28112030029297,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "tool_use",
+     "input_tokens": 2672,
+     "output_tokens": 287,
+     "latency_s": 3.431,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 271
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 16.28114080429077,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT strftime('%Y-%m', paid_date) AS month, SUM(amount) AS total_collected FROM invoices WHERE paid_date IS NOT NULL AND paid_date >= '2026-01-01' GROUP BY month ORDER BY month DESC"
+     },
+     "tool_use_id": "toolu_aa1a7e11d6bb437c"
+    }
+   },
+   {
+    "ts": 16.28237247467041,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "tool_use_id": "toolu_aa1a7e11d6bb437c",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"rows\": [{\"month\": \"2026-04\", \"total_collected\": 42670.63}, {\"month\": \"2026-03\", \"total_collected\": 141161.64}, {\"month\": \"2026-02\", \"total_collected\": 96499.99}, {\"month\": \"2026-01\", \"total_collected\": 51104.34}], \"row_count\": 4, \"truncated\": false, \"columns\": [\"month\", \"total_collected\"]}"
+    }
+   },
+   {
+    "ts": 27.600488424301147,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 3,
+     "stop_reason": "tool_use",
+     "input_tokens": 2957,
+     "output_tokens": 1091,
+     "latency_s": 11.318,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 188
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 27.600508213043213,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT strftime('%Y-%m', expense_date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE expense_date >= '2026-01-01' GROUP BY month ORDER BY month DESC"
+     },
+     "tool_use_id": "toolu_09633a349a2d4572"
+    }
+   },
+   {
+    "ts": 27.600935697555542,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "tool_use_id": "toolu_09633a349a2d4572",
+     "latency_s": 0.0,
+     "result_preview": "{\"status\": \"error\", \"error\": \"SQL execution failed: Execution failed on sql 'SELECT strftime('%Y-%m', expense_date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE expense_date >= '2026-01-01' GROUP BY month ORDER BY month DESC': no such column: expense_date\", \"sql\": \"SELECT strftime('%Y-%m', expense_date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE expense_date >= '2026-01-01' GROUP BY month ORDER BY month DESC\"}"
+    }
+   },
+   {
+    "ts": 42.01164937019348,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 4,
+     "stop_reason": "tool_use",
+     "input_tokens": 3238,
+     "output_tokens": 1405,
+     "latency_s": 14.411,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 137
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 42.011669874191284,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT * FROM expenses LIMIT 1"
+     },
+     "tool_use_id": "toolu_9220ae3112d74082"
+    }
+   },
+   {
+    "ts": 42.013099670410156,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "tool_use_id": "toolu_9220ae3112d74082",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"rows\": [{\"expense_id\": 5000, \"date\": \"2024-11-20\", \"category\": \"salaries\", \"amount\": 61825.09, \"description\": \"Salaries - month 1\", \"is_recurring\": 1}], \"row_count\": 1, \"truncated\": false, \"columns\": [\"expense_id\", \"date\", \"category\", \"amount\", \"description\", \"is_recurring\"]}"
+    }
+   },
+   {
+    "ts": 44.79187345504761,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 5,
+     "stop_reason": "tool_use",
+     "input_tokens": 3430,
+     "output_tokens": 186,
+     "latency_s": 2.779,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 100
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 44.79189324378967,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT strftime('%Y-%m', date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE date >= '2026-01-01' GROUP BY month ORDER BY month DESC"
+     },
+     "tool_use_id": "toolu_3ef42d4cf7134caf"
+    }
+   },
+   {
+    "ts": 44.79316711425781,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "tool_use_id": "toolu_3ef42d4cf7134caf",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"rows\": [{\"month\": \"2026-04\", \"total_expenses\": 129938.43}, {\"month\": \"2026-03\", \"total_expenses\": 125787.7}, {\"month\": \"2026-02\", \"total_expenses\": 126825.83}, {\"month\": \"2026-01\", \"total_expenses\": 126085.1}], \"row_count\": 4, \"truncated\": false, \"columns\": [\"month\", \"total_expenses\"]}"
+    }
+   },
+   {
+    "ts": 53.20491623878479,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 6,
+     "stop_reason": "tool_use",
+     "input_tokens": 3659,
+     "output_tokens": 654,
+     "latency_s": 8.412,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 219
+      },
+      {
+       "type": "tool_use",
+       "name": "malformed_tool_call",
+       "input_keys": [
+        "received"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 53.20493674278259,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "malformed_tool_call",
+     "input": {
+      "received": "{\"name\": \"calculate_runway\", \"input\": {\"burn_window_months\": 3}}}"
+     },
+     "tool_use_id": "toolu_df01b3eb27a04905"
+    }
+   },
+   {
+    "ts": 53.20539116859436,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "malformed_tool_call",
+     "tool_use_id": "toolu_df01b3eb27a04905",
+     "latency_s": 0.0,
+     "result_preview": "{\"status\": \"error\", \"error\": \"unknown tool 'malformed_tool_call'\"}"
+    }
+   },
+   {
+    "ts": 62.446685791015625,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 7,
+     "stop_reason": "tool_use",
+     "input_tokens": 3805,
+     "output_tokens": 705,
+     "latency_s": 9.241,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 88
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": [
+        "burn_window_months"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 62.44670629501343,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {
+      "burn_window_months": 3
+     },
+     "tool_use_id": "toolu_3f51d7407b564360"
+    }
+   },
+   {
+    "ts": 62.44807004928589,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "tool_use_id": "toolu_3f51d7407b564360",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"cash_balance\": 220778.18, \"monthly_burn\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_net_burn\": 34073.23, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"burn_stdev\": 1763.66, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"below_safety_threshold\": false}"
+    }
+   },
+   {
+    "ts": 69.06787085533142,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 8,
+     "stop_reason": "end_turn",
+     "input_tokens": 4001,
+     "output_tokens": 481,
+     "latency_s": 6.62,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1799
+      }
+     ]
+    }
+   },
+   {
+    "ts": 69.06787633895874,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 8,
+     "final_text": "**Observation:** The calculate_runway tool shows a monthly net burn of $34,073 (expenses exceed collections), meaning you are **cash-flow negative**. Your runway is 6.48 months, just barely above the 6-month safety threshold. Let me now synthesize this into a clear answer.\n\n---\n\n<answer>\n**No, you are not cash-flow positive.** You are burning approximately **$34,073 per month** (expenses of ~$127.5K exceed collections of ~$93.4K).\n\n**Numbers:**\n- Current cash balance: $220,778\n- Average monthly collections (3-month): $93,444\n- Average monthly expenses (3-month): $127,517\n- **Monthly net burn: $34,073** (negative cash flow)\n- Runway at current burn rate: 6.48 months (sensitivity range: 6.16\u20136.83 months)\n\n**Trade-offs:**\nYour business is at the edge of safety. With 6.48 months of runway, you have little margin for error. Any acceleration in burn or slowdown in collections could drop you below the 6-month safety threshold within weeks.\n\n**Risks:**\n1. **Revenue volatility:** Collections range from $43K to $141K month-to-month, suggesting heavy AR timing or customer concentration risk. March's $141K spike may not be sustainable.\n2. **Burn stability:** Expenses are consistent (~$127K/month), but the gap between inflows and outflows is widening your cash drawdown.\n3. **Data freshness:** The latest snapshot is April 30, 2026. If you're now in late December 2026, 8 months have elapsed\u2014your actual runway may already be depleted unless collections have improved.\n\n**Recommendation:**\nYou **must immediately** (1) reduce monthly burn by cutting discretionary spend or delaying hires, (2) accelerate AR collections or raise capital, or (3) both. At $34K/month negative burn, you are six months away from insolvency. This is below the safety threshold and requires urgent action.\n</answer>"
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 27376,
+  "total_output_tokens": 5569,
+  "total_cost_usd": 0.061161,
+  "inference_seconds": 69.06,
+  "tool_seconds": 0.007,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 1240,
+    "output": 346,
+    "calls": 1,
+    "seconds": 8.412540197372437
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 26136,
+    "output": 5223,
+    "calls": 8,
+    "seconds": 60.6474130153656
+   }
+  }
+ },
+ "tool_log": [
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT snapshot_date, cash_balance FROM cash_snapshots ORDER BY snapshot_date DESC LIMIT 6"
+   },
+   "result": {
+    "status": "ok",
+    "rows": [
+     {
+      "snapshot_date": "2026-04-30",
+      "cash_balance": 220778.18
+     },
+     {
+      "snapshot_date": "2026-03-31",
+      "cash_balance": 308045.98
+     },
+     {
+      "snapshot_date": "2026-02-28",
+      "cash_balance": 292672.04
+     },
+     {
+      "snapshot_date": "2026-01-31",
+      "cash_balance": 322997.88
+     },
+     {
+      "snapshot_date": "2025-12-31",
+      "cash_balance": 397978.64
+     },
+     {
+      "snapshot_date": "2025-11-30",
+      "cash_balance": 418268.77
+     }
+    ],
+    "row_count": 6,
+    "truncated": false,
+    "columns": [
+     "snapshot_date",
+     "cash_balance"
+    ]
+   }
+  },
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT strftime('%Y-%m', paid_date) AS month, SUM(amount) AS total_collected FROM invoices WHERE paid_date IS NOT NULL AND paid_date >= '2026-01-01' GROUP BY month ORDER BY month DESC"
+   },
+   "result": {
+    "status": "ok",
+    "rows": [
+     {
+      "month": "2026-04",
+      "total_collected": 42670.63
+     },
+     {
+      "month": "2026-03",
+      "total_collected": 141161.64
+     },
+     {
+      "month": "2026-02",
+      "total_collected": 96499.99
+     },
+     {
+      "month": "2026-01",
+      "total_collected": 51104.34
+     }
+    ],
+    "row_count": 4,
+    "truncated": false,
+    "columns": [
+     "month",
+     "total_collected"
+    ]
+   }
+  },
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT strftime('%Y-%m', expense_date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE expense_date >= '2026-01-01' GROUP BY month ORDER BY month DESC"
+   },
+   "result": {
+    "status": "error",
+    "error": "SQL execution failed: Execution failed on sql 'SELECT strftime('%Y-%m', expense_date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE expense_date >= '2026-01-01' GROUP BY month ORDER BY month DESC': no such column: expense_date",
+    "sql": "SELECT strftime('%Y-%m', expense_date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE expense_date >= '2026-01-01' GROUP BY month ORDER BY month DESC"
+   }
+  },
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT * FROM expenses LIMIT 1"
+   },
+   "result": {
+    "status": "ok",
+    "rows": [
+     {
+      "expense_id": 5000,
+      "date": "2024-11-20",
+      "category": "salaries",
+      "amount": 61825.09,
+      "description": "Salaries - month 1",
+      "is_recurring": 1
+     }
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "columns": [
+     "expense_id",
+     "date",
+     "category",
+     "amount",
+     "description",
+     "is_recurring"
+    ]
+   }
+  },
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT strftime('%Y-%m', date) AS month, SUM(amount) AS total_expenses FROM expenses WHERE date >= '2026-01-01' GROUP BY month ORDER BY month DESC"
+   },
+   "result": {
+    "status": "ok",
+    "rows": [
+     {
+      "month": "2026-04",
+      "total_expenses": 129938.43
+     },
+     {
+      "month": "2026-03",
+      "total_expenses": 125787.7
+     },
+     {
+      "month": "2026-02",
+      "total_expenses": 126825.83
+     },
+     {
+      "month": "2026-01",
+      "total_expenses": 126085.1
+     }
+    ],
+    "row_count": 4,
+    "truncated": false,
+    "columns": [
+     "month",
+     "total_expenses"
+    ]
+   }
+  },
+  {
+   "tool": "malformed_tool_call",
+   "input": {
+    "received": "{\"name\": \"calculate_runway\", \"input\": {\"burn_window_months\": 3}}}"
+   },
+   "result": {
+    "status": "error",
+    "error": "unknown tool 'malformed_tool_call'"
+   }
+  },
+  {
+   "tool": "calculate_runway",
+   "input": {
+    "burn_window_months": 3
+   },
+   "result": {
+    "status": "ok",
+    "cash_balance": 220778.18,
+    "monthly_burn": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_net_burn": 34073.23,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "burn_stdev": 1763.66,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  }
+ ],
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

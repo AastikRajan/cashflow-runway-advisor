@@ -1,0 +1,536 @@
+{
+ "task_id": "h04",
+ "user_question": "We want a support rep at $95k a year. What happens to our runway?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants to hire one support rep at $95k/year with no missing parameters, so we can proceed directly to baseline calculation and scenario simulation.",
+  "steps": [
+   {
+    "tool": "calculate_runway",
+    "intent": "Establish the current baseline runway, monthly burn/gain, and cash position as of 2026-04-30"
+   },
+   {
+    "tool": "simulate_scenario",
+    "intent": "Simulate hiring one support rep at $95,000/year starting now (month offset 0) and compare resulting runway and monthly cash flow against the baseline",
+    "action_hint": "hire",
+    "params": {
+     "salary_annual": 95000,
+     "count": 1,
+     "start_month_offset": 0
+    }
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare baseline vs. hire scenario: quantify the runway reduction, monthly cost impact (~$7,917/month), flag any risk if runway drops below a safe threshold, and recommend whether the hire is financially viable given current cash trajectory"
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline",
+   "hire"
+  ]
+ },
+ "final_text": "<answer>\nHiring one support rep at $95k per year reduces your runway from 6.48 months to 5.26 months\u2014a loss of 1.22 months\u2014and drops you below the 6-month safety threshold.\n\n**Numbers:**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Hire monthly cost: $7,917\n- Scenario monthly cash loss: $41,990\n- Scenario runway: 5.26 months\n- Runway reduction: 1.22 months\n\n**Trade-offs:**\nThe support rep adds $7,917 to monthly spending. Your baseline runway of 6.48 months is already tight; this hire pushes you below the 6-month safety threshold.\n\n**Risks:**\n1. You are already losing cash at $34k/month; adding the hire accelerates that burn and shortens your window to break even or raise capital.\n2. At 5.26 months of runway, you have less than a year before cash runs out, leaving limited time to fix the underlying revenue-to-expense gap.\n\n**Recommendation:**\nDo not hire the support rep now. Your baseline runway is already marginal and above the safety threshold by only 0.48 months; this hire breaches it. First stabilize cash flow by increasing collections (reduce receivables days), cutting discretionary expenses, or raising capital. Then reassess hiring in a stronger position.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 3,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "simulate_scenario",
+   "input": {
+    "action": "hire",
+    "params": {
+     "salary_annual": 95000,
+     "count": 1,
+     "start_month_offset": 0
+    }
+   },
+   "result": {
+    "status": "ok",
+    "action": "hire",
+    "description": "Hire at $95,000/yr (+$7,917/month spending)",
+    "params": {
+     "salary_annual": 95000,
+     "count": 1,
+     "start_month_offset": 0
+    },
+    "baseline": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.48,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "scenario": {
+     "summary": "The company is LOSING $41,990 of cash per month (spends $135,434 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 5.26 months, BELOW the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 5.26,
+     "monthly_cash_loss": 41989.9,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": true
+    },
+    "runway_change_months": -1.22,
+    "change_in_words": "runway gets 1.22 months shorter",
+    "safety_threshold_months": 6.0,
+    "verdict": "warning_breaches_safety_threshold",
+    "growth_risk": {}
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 17,
+  "matched": 17,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "$95k",
+    "value": 95000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "Hiring one support rep at $95k per year reduces your runway from",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ep at $95k per year reduces your runway from 6.48 months to 5.26 months\u2014a loss of 1.22 mont",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "5.26 months",
+    "value": 5.26,
+    "kind": "months",
+    "step": 0.01,
+    "context": "year reduces your runway from 6.48 months to 5.26 months\u2014a loss of 1.22 months\u2014and drops yo",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "1.22 months",
+    "value": 1.22,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ay from 6.48 months to 5.26 months\u2014a loss of 1.22 months\u2014and drops you below the 6-month sa",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "loss of 1.22 months\u2014and drops you below the 6-month safety threshold. **Numbers:** -",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "**Numbers:** - Baseline monthly cash loss: $34,073 - Baseline runway: 6.48 months - H",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "onthly cash loss: $34,073 - Baseline runway: 6.48 months - Hire monthly cost: $7,917 - Scen",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$7,917",
+    "value": 7917.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "ine runway: 6.48 months - Hire monthly cost: $7,917 - Scenario monthly cash loss: $41,",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$41,990",
+    "value": 41990.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "y cost: $7,917 - Scenario monthly cash loss: $41,990 - Scenario runway: 5.26 months - R",
+    "status": "matched",
+    "source": "simulate_scenario.monthly_cash_loss"
+   },
+   {
+    "text": "5.26 months",
+    "value": 5.26,
+    "kind": "months",
+    "step": 0.01,
+    "context": "onthly cash loss: $41,990 - Scenario runway: 5.26 months - Runway reduction: 1.22 months *",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "1.22 months",
+    "value": 1.22,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ario runway: 5.26 months - Runway reduction: 1.22 months **Trade-offs:** The support rep a",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "$7,917",
+    "value": 7917.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "months **Trade-offs:** The support rep adds $7,917 to monthly spending. Your baseline",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "to monthly spending. Your baseline runway of 6.48 months is already tight; this hire pushes",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "lready tight; this hire pushes you below the 6-month safety threshold. **Risks:** 1. Y",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "$34k",
+    "value": 34000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "**Risks:** 1. You are already losing cash at $34k/month; adding the hire accelerates",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "5.26 months",
+    "value": 5.26,
+    "kind": "months",
+    "step": 0.01,
+    "context": "window to break even or raise capital. 2. At 5.26 months of runway, you have less than a ye",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "0.48 months",
+    "value": 0.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ginal and above the safety threshold by only 0.48 months; this hire breaches it. First stab",
+    "status": "matched",
+    "source": "6.48 months against the 6-month threshold"
+   }
+  ],
+  "first_draft": {
+   "ok": true,
+   "text": "<answer>\nHiring one support rep at $95k per year reduces your runway from 6.48 months to 5.26 months\u2014a loss of 1.22 months\u2014and drops you below the 6-month safety threshold.\n\n**Numbers:**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Hire monthly cost: $7,917\n- Scenario monthly cash loss: $41,990\n- Scenario runway: 5.26 months\n- Runway reduction: 1.22 months\n\n**Trade-offs:**\nThe support rep adds $7,917 to monthly spending. Your baseline runway of 6.48 months is already tight; this hire pushes you below the 6-month safety threshold.\n\n**Risks:**\n1. You are already losing cash at $34k/month; adding the hire accelerates that burn and shortens your window to break even or raise capital.\n2. At 5.26 months of runway, you have less than a year before cash runs out, leaving limited time to fix the underlying revenue-to-expense gap.\n\n**Recommendation:**\nDo not hire the support rep now. Your baseline runway is already marginal and above the safety threshold by only 0.48 months; this hire breaches it. First stabilize cash flow by increasing collections (reduce receivables days), cutting discretionary expenses, or raising capital. Then reassess hiring in a stronger position.\n</answer>",
+   "unmatched": [],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The answer directly addresses the user's question about hiring a support rep at $95k/year and its impact on runway, providing both quantitative figures and a clear recommendation."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All figures match the tool results: baseline runway 6.48 months, scenario runway 5.26 months, monthly cost $7,917, monthly cash loss increases from $34,073 to $41,990, cash balance $220,778, and runway reduction of 1.22 months are all correctly sourced and attributed."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion correctly identifies that the hire breaches the 6-month safety threshold (5.26 < 6.0), warns about the already tight baseline, and recommends against hiring until cash flow is stabilized. The advice is proportionate and logically follows from the figures."
+  },
+  "verdict": "PASS",
+  "note": "The analysis is accurate and complete: hiring the support rep shortens runway by 1.22 months to 5.26 months, breaching the 6-month safety threshold, and the recommendation to hold off is well-supported."
+ },
+ "trace": {
+  "task_id": "h04",
+  "user_question": "We want a support rep at $95k a year. What happens to our runway?",
+  "started_at": 1798177731.3083174,
+  "finished_at": 1798177759.49246,
+  "wall_seconds": 28.184142589569092,
+  "steps": [
+   {
+    "ts": 7.565182685852051,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants to hire one support rep at $95k/year with no missing parameters, so we can proceed directly to baseline calculation and scenario simulation.\",\n  \"steps\": [\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Establish the current baseline runway, monthly burn/gain, and cash position as of 2026-04-30\"\n    },\n    {\n      \"tool\": \"simulate_scenario\",\n      \"intent\": \"Simulate hiring one support rep at $95,000/year starting now (month offset 0) and compare resulting runway and monthly cash flow against the baseline\",\n      \"action_hint\": \"hire\",\n      \"params\": {\n        \"salary_annual\": 95000,\n        \"count\": 1,\n        \"start_month_offset\": 0\n      }\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare baseline vs. hire scenario: quantify the runway reduction, monthly cost impact (~$7,917/month), flag any risk if runway drops below a safe threshold, and recommend whether the hire is financially viable given current cash trajectory\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline\", \"hire\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants to hire one support rep at $95k/year with no missing parameters, so we can proceed directly to baseline calculation and scenario simulation.",
+      "steps": [
+       {
+        "tool": "calculate_runway",
+        "intent": "Establish the current baseline runway, monthly burn/gain, and cash position as of 2026-04-30"
+       },
+       {
+        "tool": "simulate_scenario",
+        "intent": "Simulate hiring one support rep at $95,000/year starting now (month offset 0) and compare resulting runway and monthly cash flow against the baseline",
+        "action_hint": "hire",
+        "params": {
+         "salary_annual": 95000,
+         "count": 1,
+         "start_month_offset": 0
+        }
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare baseline vs. hire scenario: quantify the runway reduction, monthly cost impact (~$7,917/month), flag any risk if runway drops below a safe threshold, and recommend whether the hire is financially viable given current cash trajectory"
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline",
+       "hire"
+      ]
+     },
+     "input_tokens": 1418,
+     "output_tokens": 301,
+     "latency_s": 7.562
+    }
+   },
+   {
+    "ts": 9.838770866394043,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2856,
+     "output_tokens": 121,
+     "latency_s": 2.273,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 80
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      }
+     ]
+    }
+   },
+   {
+    "ts": 9.83879280090332,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_0aa96fb0b386462e"
+    }
+   },
+   {
+    "ts": 9.840270280838013,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_0aa96fb0b386462e",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 16.702244997024536,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "tool_use",
+     "input_tokens": 3162,
+     "output_tokens": 632,
+     "latency_s": 6.862,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 79
+      },
+      {
+       "type": "tool_use",
+       "name": "simulate_scenario",
+       "input_keys": [
+        "action",
+        "params"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 16.702279329299927,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "simulate_scenario",
+     "input": {
+      "action": "hire",
+      "params": {
+       "salary_annual": 95000,
+       "count": 1,
+       "start_month_offset": 0
+      }
+     },
+     "tool_use_id": "toolu_61df9740cecc4bdb"
+    }
+   },
+   {
+    "ts": 16.708292961120605,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "simulate_scenario",
+     "is_error": false,
+     "tool_use_id": "toolu_61df9740cecc4bdb",
+     "latency_s": 0.006,
+     "result_preview": "{\"status\": \"ok\", \"action\": \"hire\", \"description\": \"Hire at $95,000/yr (+$7,917/month spending)\", \"params\": {\"salary_annual\": 95000, \"count\": 1, \"start_month_offset\": 0}, \"baseline\": {\"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"runway_months\": 6.48, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"cash_balance\": 220778.18, \"below_safety_threshold\": false}, \"scenario\": {\"summary\": \"The company ...<truncated>"
+    }
+   },
+   {
+    "ts": 21.3994140625,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 3,
+     "stop_reason": "end_turn",
+     "input_tokens": 3648,
+     "output_tokens": 335,
+     "latency_s": 4.691,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1214
+      }
+     ]
+    }
+   },
+   {
+    "ts": 21.399420738220215,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 3,
+     "final_text": "<answer>\nHiring one support rep at $95k per year reduces your runway from 6.48 months to 5.26 months\u2014a loss of 1.22 months\u2014and drops you below the 6-month safety threshold.\n\n**Numbers:**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Hire monthly cost: $7,917\n- Scenario monthly cash loss: $41,990\n- Scenario runway: 5.26 months\n- Runway reduction: 1.22 months\n\n**Trade-offs:**\nThe support rep adds $7,917 to monthly spending. Your baseline runway of 6.48 months is already tight; this hire pushes you below the 6-month safety threshold.\n\n**Risks:**\n1. You are already losing cash at $34k/month; adding the hire accelerates that burn and shortens your window to break even or raise capital.\n2. At 5.26 months of runway, you have less than a year before cash runs out, leaving limited time to fix the underlying revenue-to-expense gap.\n\n**Recommendation:**\nDo not hire the support rep now. Your baseline runway is already marginal and above the safety threshold by only 0.48 months; this hire breaches it. First stabilize cash flow by increasing collections (reduce receivables days), cutting discretionary expenses, or raising capital. Then reassess hiring in a stronger position.\n</answer>"
+    }
+   },
+   {
+    "ts": 21.401906728744507,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 21.40191626548767,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "<answer>\nHiring one support rep at $95k per year reduces your runway from 6.48 months to 5.26 months\u2014a loss of 1.22 months\u2014and drops you below the 6-month safety threshold.\n\n**Numbers:**\n- Baseline monthly cash loss: $34,073\n- Baseline runway: 6.48 months\n- Hire monthly cost: $7,917\n- Scenario monthly cash loss: $41,990\n- Scenario runway: 5.26 months\n- Runway reduction: 1.22 months\n\n**Trade-offs:**\nThe support rep adds $7,917 to monthly spending. Your baseline runway of 6.48 months is already tight; this hire pushes you below the 6-month safety threshold.\n\n**Risks:**\n1. You are already losing cash at $34k/month; adding the hire accelerates that burn and shortens your window to break even or raise capital.\n2. At 5.26 months of runway, you have less than a year before cash runs out, leaving limited time to fix the underlying revenue-to-expense gap.\n\n**Recommendation:**\nDo not hire the support rep now. Your baseline runway is already marginal and above the safety threshold by only 0.48 months; this hire breaches it. First stabilize cash flow by increasing collections (reduce receivables days), cutting discretionary expenses, or raising capital. Then reassess hiring in a stronger position.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 17,
+      "matched": 17,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 28.184136629104614,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The answer directly addresses the user's question about hiring a support rep at $95k/year and its impact on runway, providing both quantitative figures and a clear recommendation."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All figures match the tool results: baseline runway 6.48 months, scenario runway 5.26 months, monthly cost $7,917, monthly cash loss increases from $34,073 to $41,990, cash balance $220,778, and runway reduction of 1.22 months are all correctly sourced and attributed."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion correctly identifies that the hire breaches the 6-month safety threshold (5.26 < 6.0), warns about the already tight baseline, and recommends against hiring until cash flow is stabilized. The advice is proportionate and logically follows from the figures."
+     },
+     "verdict": "PASS",
+     "note": "The analysis is accurate and complete: hiring the support rep shortens runway by 1.22 months to 5.26 months, breaching the 6-month safety threshold, and the recommendation to hold off is well-supported."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 13647,
+  "total_output_tokens": 1683,
+  "total_cost_usd": 0.035974,
+  "inference_seconds": 28.17,
+  "tool_seconds": 0.007,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 3981,
+    "output": 595,
+    "calls": 2,
+    "seconds": 14.344178438186646
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 9666,
+    "output": 1088,
+    "calls": 3,
+    "seconds": 13.826311826705933
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

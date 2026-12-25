@@ -35,7 +35,7 @@ Question → [Planner] → decide: execute / clarify / out-of-scope
 
 Using a small model for the busy middle role and larger models for the two judgment calls keeps both cost and latency sane.
 
-In our project the Judge runs in the evaluation notebook, not in the web app: it grades finished answers and does not stop a wrong one from reaching the user.
+In our project the Judge runs after every answer and its verdict is shown to the user. It is lenient: on our test questions it passed most of the wrong answers. So a separate check in code compares every number with the tool results first.
 
 ## The part everyone skips: guardrails
 

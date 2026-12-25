@@ -1,0 +1,614 @@
+{
+ "task_id": "h08",
+ "user_question": "Our largest customer just told me they will pay 60 days late. How bad is it?",
+ "plan": {
+  "action": "execute",
+  "rationale": "The user wants to know the impact of MegaCorp Industries paying 60 days late. This is a concrete AR delay scenario with a known parameter (60 days), so we can execute directly by simulating the AR delay against the baseline.",
+  "steps": [
+   {
+    "tool": "query_financials",
+    "intent": "Retrieve MegaCorp Industries' outstanding invoices and their value to understand the scale of the delayed payment"
+   },
+   {
+    "tool": "calculate_runway",
+    "intent": "Establish the baseline runway and monthly cash position before the delay"
+   },
+   {
+    "tool": "simulate_scenario",
+    "intent": "Simulate a 60-day AR delay to see the impact on cash runway and monthly cash flow",
+    "action_hint": "ar_delay",
+    "params": {
+     "days": 60
+    }
+   },
+   {
+    "tool": "synthesize",
+    "intent": "Compare baseline vs. 60-day delay scenario: quantify the runway change, identify the lowest cash point, flag any risk of cash falling dangerously low or going negative, and recommend mitigation options (e.g., expedited collections, draw on credit, cut discretionary spend)"
+   }
+  ],
+  "scenarios_to_compare": [
+   "baseline",
+   "ar_delay_60"
+  ]
+ },
+ "final_text": "<answer>\nMegaCorp Industries paying 60 days late cuts your runway from 6.48 months to 3.85 months\u2014a loss of 2.63 months. This drops you below the 6-month safety threshold, creating serious cash risk.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Scenario (60-day delay): 3.85 months\n- Runway reduction: 2.63 months\n- MegaCorp outstanding invoices: $88,435 (2 invoices)\n- MegaCorp share of monthly revenue: 47.9%\n- Current monthly cash loss: $34,073\n- Cash balance after delay impact: $131,339\n\n**Trade-offs**\nThe 60-day delay shifts ~$88k in collections from May\u2013June into July\u2013August, creating a one-time cash trough. While the monthly burn rate stays the same ($34,073/month), the lower cash cushion means you hit zero sooner.\n\n**Risks**\n1. **Below safety threshold**: Your runway falls to 3.85 months, well below the 6-month safety buffer. You have only about 3.9 months before cash runs out.\n2. **Customer concentration**: MegaCorp is 47.9% of revenue. A single customer's payment delay creates outsized exposure.\n\n**Recommendation**\nAct immediately. Contact MegaCorp to negotiate a partial advance, payment plan, or at least confirm the 60-day timeline. In parallel, cut discretionary spending (marketing, office, software) or delay non-critical hiring to extend runway. If neither works, secure a line of credit now\u2014do not wait until cash is critically low.\n</answer>",
+ "stopped_reason": "end_turn",
+ "iterations": 2,
+ "success": true,
+ "success_reason": "answer_block_present",
+ "tool_log": [
+  {
+   "tool": "query_financials",
+   "input": {
+    "sql": "SELECT customer_name, SUM(amount) as outstanding_amount, COUNT(*) as invoice_count FROM invoices WHERE customer_name = 'MegaCorp Industries' AND status IN ('open', 'late') GROUP BY customer_name"
+   },
+   "result": {
+    "status": "ok",
+    "rows": [
+     {
+      "customer_name": "MegaCorp Industries",
+      "outstanding_amount": 88434.87,
+      "invoice_count": 2
+     }
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "columns": [
+     "customer_name",
+     "outstanding_amount",
+     "invoice_count"
+    ]
+   }
+  },
+  {
+   "tool": "calculate_runway",
+   "input": {},
+   "result": {
+    "status": "ok",
+    "as_of": "2026-04-30",
+    "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+    "cash_direction": "losing cash",
+    "cash_balance": 220778.18,
+    "monthly_spending": 127517.32,
+    "monthly_collections": 93444.09,
+    "monthly_cash_loss": 34073.23,
+    "monthly_cash_gain": 0.0,
+    "runway_months": 6.48,
+    "runway_low": 6.16,
+    "runway_high": 6.83,
+    "spending_stdev": 1763.66,
+    "hypothetical": false,
+    "burn_window_months": 3,
+    "safety_threshold_months": 6.0,
+    "below_safety_threshold": false
+   }
+  },
+  {
+   "tool": "simulate_scenario",
+   "input": {
+    "action": "ar_delay",
+    "params": {
+     "days": 60
+    }
+   },
+   "result": {
+    "status": "ok",
+    "action": "ar_delay",
+    "description": "MegaCorp Industries, 47.9% of revenue, pays 60 days later (one-time cash hit)",
+    "params": {
+     "days": 60
+    },
+    "baseline": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 6.48,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 220778.18,
+     "below_safety_threshold": false
+    },
+    "scenario": {
+     "summary": "The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $131,339 RUNS OUT after 3.85 months, BELOW the 6-month safety threshold.",
+     "cash_direction": "losing cash",
+     "runway_months": 3.85,
+     "monthly_cash_loss": 34073.23,
+     "monthly_cash_gain": 0.0,
+     "cash_balance": 131339.48,
+     "below_safety_threshold": true
+    },
+    "runway_change_months": -2.63,
+    "change_in_words": "runway gets 2.63 months shorter",
+    "safety_threshold_months": 6.0,
+    "verdict": "warning_breaches_safety_threshold",
+    "growth_risk": {}
+   }
+  }
+ ],
+ "check": {
+  "ok": true,
+  "checked": 22,
+  "matched": 22,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": [
+   {
+    "text": "60 days",
+    "value": 60.0,
+    "kind": "days",
+    "step": 1.0,
+    "context": "MegaCorp Industries paying 60 days late cuts your runway from 6.48 mo",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "es paying 60 days late cuts your runway from 6.48 months to 3.85 months\u2014a loss of 2.63 mont",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "3.85 months",
+    "value": 3.85,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ys late cuts your runway from 6.48 months to 3.85 months\u2014a loss of 2.63 months. This drops",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "2.63 months",
+    "value": 2.63,
+    "kind": "months",
+    "step": 0.01,
+    "context": "ay from 6.48 months to 3.85 months\u2014a loss of 2.63 months. This drops you below the 6-month",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "oss of 2.63 months. This drops you below the 6-month safety threshold, creating serious",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "6.48 months",
+    "value": 6.48,
+    "kind": "months",
+    "step": 0.01,
+    "context": "s cash risk. **Numbers** - Baseline runway: 6.48 months - Scenario (60-day delay): 3.85 mo",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "60-day",
+    "value": 60.0,
+    "kind": "days",
+    "step": 1.0,
+    "context": "* - Baseline runway: 6.48 months - Scenario (60-day delay): 3.85 months - Runway reduc",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "3.85 months",
+    "value": 3.85,
+    "kind": "months",
+    "step": 0.01,
+    "context": "nway: 6.48 months - Scenario (60-day delay): 3.85 months - Runway reduction: 2.63 months -",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "2.63 months",
+    "value": 2.63,
+    "kind": "months",
+    "step": 0.01,
+    "context": "-day delay): 3.85 months - Runway reduction: 2.63 months - MegaCorp outstanding invoices: $",
+    "status": "matched",
+    "source": "simulate_scenario.runway_change_months"
+   },
+   {
+    "text": "$88,435",
+    "value": 88435.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "2.63 months - MegaCorp outstanding invoices: $88,435 (2 invoices) - MegaCorp share of m",
+    "status": "matched",
+    "source": "query #1.outstanding_amount"
+   },
+   {
+    "text": "2",
+    "value": 2.0,
+    "kind": "any",
+    "step": 1.0,
+    "context": "hs - MegaCorp outstanding invoices: $88,435 (2 invoices) - MegaCorp share of mont",
+    "status": "matched",
+    "source": "query #1.invoice_count"
+   },
+   {
+    "text": "47.9%",
+    "value": 47.9,
+    "kind": "percent",
+    "step": 0.1,
+    "context": "voices) - MegaCorp share of monthly revenue: 47.9% - Current monthly cash loss: $34,0",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "revenue: 47.9% - Current monthly cash loss: $34,073 - Cash balance after delay impact:",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "$131,339",
+    "value": 131339.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": ": $34,073 - Cash balance after delay impact: $131,339 **Trade-offs** The 60-day delay s",
+    "status": "matched",
+    "source": "simulate_scenario.cash_balance"
+   },
+   {
+    "text": "60-day",
+    "value": 60.0,
+    "kind": "days",
+    "step": 1.0,
+    "context": "r delay impact: $131,339 **Trade-offs** The 60-day delay shifts ~$88k in collections",
+    "status": "matched",
+    "source": "question"
+   },
+   {
+    "text": "$88k",
+    "value": 88000.0,
+    "kind": "money",
+    "step": 1000.0,
+    "context": "339 **Trade-offs** The 60-day delay shifts ~$88k in collections from May\u2013June into",
+    "status": "matched",
+    "source": "query #1.outstanding_amount"
+   },
+   {
+    "text": "$34,073",
+    "value": 34073.0,
+    "kind": "money",
+    "step": 1.0,
+    "context": "While the monthly burn rate stays the same ($34,073/month), the lower cash cushion mea",
+    "status": "matched",
+    "source": "calculate_runway.monthly_cash_loss"
+   },
+   {
+    "text": "3.85 months",
+    "value": 3.85,
+    "kind": "months",
+    "step": 0.01,
+    "context": "low safety threshold**: Your runway falls to 3.85 months, well below the 6-month safety buf",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "6-month",
+    "value": 6.0,
+    "kind": "months",
+    "step": 1.0,
+    "context": "runway falls to 3.85 months, well below the 6-month safety buffer. You have only about",
+    "status": "matched",
+    "source": "calculate_runway.runway_months"
+   },
+   {
+    "text": "3.9 months",
+    "value": 3.9,
+    "kind": "months",
+    "step": 0.1,
+    "context": "e 6-month safety buffer. You have only about 3.9 months before cash runs out. 2. **Custome",
+    "status": "matched",
+    "source": "simulate_scenario.runway_months"
+   },
+   {
+    "text": "47.9%",
+    "value": 47.9,
+    "kind": "percent",
+    "step": 0.1,
+    "context": ". 2. **Customer concentration**: MegaCorp is 47.9% of revenue. A single customer's pa",
+    "status": "matched",
+    "source": "simulate_scenario text"
+   },
+   {
+    "text": "60-day",
+    "value": 60.0,
+    "kind": "days",
+    "step": 1.0,
+    "context": "vance, payment plan, or at least confirm the 60-day timeline. In parallel, cut discret",
+    "status": "matched",
+    "source": "question"
+   }
+  ],
+  "first_draft": {
+   "ok": true,
+   "text": "<answer>\nMegaCorp Industries paying 60 days late cuts your runway from 6.48 months to 3.85 months\u2014a loss of 2.63 months. This drops you below the 6-month safety threshold, creating serious cash risk.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Scenario (60-day delay): 3.85 months\n- Runway reduction: 2.63 months\n- MegaCorp outstanding invoices: $88,435 (2 invoices)\n- MegaCorp share of monthly revenue: 47.9%\n- Current monthly cash loss: $34,073\n- Cash balance after delay impact: $131,339\n\n**Trade-offs**\nThe 60-day delay shifts ~$88k in collections from May\u2013June into July\u2013August, creating a one-time cash trough. While the monthly burn rate stays the same ($34,073/month), the lower cash cushion means you hit zero sooner.\n\n**Risks**\n1. **Below safety threshold**: Your runway falls to 3.85 months, well below the 6-month safety buffer. You have only about 3.9 months before cash runs out.\n2. **Customer concentration**: MegaCorp is 47.9% of revenue. A single customer's payment delay creates outsized exposure.\n\n**Recommendation**\nAct immediately. Contact MegaCorp to negotiate a partial advance, payment plan, or at least confirm the 60-day timeline. In parallel, cut discretionary spending (marketing, office, software) or delay non-critical hiring to extend runway. If neither works, secure a line of credit now\u2014do not wait until cash is critically low.\n</answer>",
+   "unmatched": [],
+   "direction_conflicts": []
+  }
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The answer directly addresses the impact of MegaCorp paying 60 days late, quantifying runway reduction, cash balance impact, and providing actionable recommendations."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "All figures match the tool results: baseline runway 6.48 months, scenario runway 3.85 months, reduction 2.63 months, outstanding invoices $88,435, MegaCorp share 47.9%, monthly cash loss $34,073, post-delay cash balance $131,339. The simulation correctly modeled a 60-day AR delay for MegaCorp Industries."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "The conclusion correctly identifies the breach of the 6-month safety threshold (3.85 < 6.0), warns appropriately, highlights customer concentration risk, and recommends concrete mitigations (negotiate with MegaCorp, cut discretionary spending, secure credit line). No invented facts."
+  },
+  "verdict": "PASS",
+  "note": "The answer is accurate and complete: a 60-day payment delay from MegaCorp would reduce your runway from 6.48 to 3.85 months, breaching the safety threshold, and the recommended actions are sound."
+ },
+ "trace": {
+  "task_id": "h08",
+  "user_question": "Our largest customer just told me they will pay 60 days late. How bad is it?",
+  "started_at": 1798177763.094777,
+  "finished_at": 1798177785.2713373,
+  "wall_seconds": 22.176560163497925,
+  "steps": [
+   {
+    "ts": 7.217171907424927,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"execute\",\n  \"rationale\": \"The user wants to know the impact of MegaCorp Industries paying 60 days late. This is a concrete AR delay scenario with a known parameter (60 days), so we can execute directly by simulating the AR delay against the baseline.\",\n  \"steps\": [\n    {\n      \"tool\": \"query_financials\",\n      \"intent\": \"Retrieve MegaCorp Industries' outstanding invoices and their value to understand the scale of the delayed payment\"\n    },\n    {\n      \"tool\": \"calculate_runway\",\n      \"intent\": \"Establish the baseline runway and monthly cash position before the delay\"\n    },\n    {\n      \"tool\": \"simulate_scenario\",\n      \"intent\": \"Simulate a 60-day AR delay to see the impact on cash runway and monthly cash flow\",\n      \"action_hint\": \"ar_delay\",\n      \"params\": {\"days\": 60}\n    },\n    {\n      \"tool\": \"synthesize\",\n      \"intent\": \"Compare baseline vs. 60-day delay scenario: quantify the runway change, identify the lowest cash point, flag any risk of cash falling dangerously low or going negative, and recommend mitigation options (e.g., expedited collections, draw on credit, cut discretionary spend)\"\n    }\n  ],\n  \"scenarios_to_compare\": [\"baseline\", \"ar_delay_60\"]\n}\n```",
+     "parsed_plan": {
+      "action": "execute",
+      "rationale": "The user wants to know the impact of MegaCorp Industries paying 60 days late. This is a concrete AR delay scenario with a known parameter (60 days), so we can execute directly by simulating the AR delay against the baseline.",
+      "steps": [
+       {
+        "tool": "query_financials",
+        "intent": "Retrieve MegaCorp Industries' outstanding invoices and their value to understand the scale of the delayed payment"
+       },
+       {
+        "tool": "calculate_runway",
+        "intent": "Establish the baseline runway and monthly cash position before the delay"
+       },
+       {
+        "tool": "simulate_scenario",
+        "intent": "Simulate a 60-day AR delay to see the impact on cash runway and monthly cash flow",
+        "action_hint": "ar_delay",
+        "params": {
+         "days": 60
+        }
+       },
+       {
+        "tool": "synthesize",
+        "intent": "Compare baseline vs. 60-day delay scenario: quantify the runway change, identify the lowest cash point, flag any risk of cash falling dangerously low or going negative, and recommend mitigation options (e.g., expedited collections, draw on credit, cut discretionary spend)"
+       }
+      ],
+      "scenarios_to_compare": [
+       "baseline",
+       "ar_delay_60"
+      ]
+     },
+     "input_tokens": 1421,
+     "output_tokens": 333,
+     "latency_s": 7.216
+    }
+   },
+   {
+    "ts": 9.535356998443604,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 1,
+     "stop_reason": "tool_use",
+     "input_tokens": 2895,
+     "output_tokens": 177,
+     "latency_s": 2.318,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 91
+      },
+      {
+       "type": "tool_use",
+       "name": "query_financials",
+       "input_keys": [
+        "sql"
+       ]
+      },
+      {
+       "type": "tool_use",
+       "name": "calculate_runway",
+       "input_keys": []
+      },
+      {
+       "type": "tool_use",
+       "name": "simulate_scenario",
+       "input_keys": [
+        "action",
+        "params"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "ts": 9.535386800765991,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "query_financials",
+     "input": {
+      "sql": "SELECT customer_name, SUM(amount) as outstanding_amount, COUNT(*) as invoice_count FROM invoices WHERE customer_name = 'MegaCorp Industries' AND status IN ('open', 'late') GROUP BY customer_name"
+     },
+     "tool_use_id": "toolu_6a4337b05f254f97"
+    }
+   },
+   {
+    "ts": 9.536807298660278,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "query_financials",
+     "is_error": false,
+     "tool_use_id": "toolu_6a4337b05f254f97",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"rows\": [{\"customer_name\": \"MegaCorp Industries\", \"outstanding_amount\": 88434.87, \"invoice_count\": 2}], \"row_count\": 1, \"truncated\": false, \"columns\": [\"customer_name\", \"outstanding_amount\", \"invoice_count\"]}"
+    }
+   },
+   {
+    "ts": 9.536818265914917,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "calculate_runway",
+     "input": {},
+     "tool_use_id": "toolu_bd1611a0024045c7"
+    }
+   },
+   {
+    "ts": 9.538069486618042,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "calculate_runway",
+     "is_error": false,
+     "tool_use_id": "toolu_bd1611a0024045c7",
+     "latency_s": 0.001,
+     "result_preview": "{\"status\": \"ok\", \"as_of\": \"2026-04-30\", \"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"cash_balance\": 220778.18, \"monthly_spending\": 127517.32, \"monthly_collections\": 93444.09, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"runway_months\": 6.48, \"runway_low\": 6.16, \"runway_high\": 6.83, \"spending_stdev\": 1763.66, \"hypothetical\": false, \"burn_window_months\": 3, \"safety_threshold_months\": 6.0, \"b...<truncated>"
+    }
+   },
+   {
+    "ts": 9.53808307647705,
+    "kind": "tool_call",
+    "payload": {
+     "tool": "simulate_scenario",
+     "input": {
+      "action": "ar_delay",
+      "params": {
+       "days": 60
+      }
+     },
+     "tool_use_id": "toolu_dbe897eaa14a4f70"
+    }
+   },
+   {
+    "ts": 9.53996229171753,
+    "kind": "tool_result",
+    "payload": {
+     "tool": "simulate_scenario",
+     "is_error": false,
+     "tool_use_id": "toolu_dbe897eaa14a4f70",
+     "latency_s": 0.002,
+     "result_preview": "{\"status\": \"ok\", \"action\": \"ar_delay\", \"description\": \"MegaCorp Industries, 47.9% of revenue, pays 60 days later (one-time cash hit)\", \"params\": {\"days\": 60}, \"baseline\": {\"summary\": \"The company is LOSING $34,073 of cash per month (spends $127,517 and collects $93,444 per month). At this rate cash of $220,778 RUNS OUT after 6.48 months, ABOVE the 6-month safety threshold.\", \"cash_direction\": \"losing cash\", \"runway_months\": 6.48, \"monthly_cash_loss\": 34073.23, \"monthly_cash_gain\": 0.0, \"cash_balance\": 220778.18, \"below_safety_threshold\": false}, \"scenario\": {\"summary\": \"The company is LOSING $...<truncated>"
+    }
+   },
+   {
+    "ts": 14.623945236206055,
+    "kind": "executor_msg",
+    "payload": {
+     "iteration": 2,
+     "stop_reason": "end_turn",
+     "input_tokens": 3814,
+     "output_tokens": 394,
+     "latency_s": 5.084,
+     "content_summary": [
+      {
+       "type": "text",
+       "chars": 1373
+      }
+     ]
+    }
+   },
+   {
+    "ts": 14.62395167350769,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "end_turn",
+     "iterations": 2,
+     "final_text": "<answer>\nMegaCorp Industries paying 60 days late cuts your runway from 6.48 months to 3.85 months\u2014a loss of 2.63 months. This drops you below the 6-month safety threshold, creating serious cash risk.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Scenario (60-day delay): 3.85 months\n- Runway reduction: 2.63 months\n- MegaCorp outstanding invoices: $88,435 (2 invoices)\n- MegaCorp share of monthly revenue: 47.9%\n- Current monthly cash loss: $34,073\n- Cash balance after delay impact: $131,339\n\n**Trade-offs**\nThe 60-day delay shifts ~$88k in collections from May\u2013June into July\u2013August, creating a one-time cash trough. While the monthly burn rate stays the same ($34,073/month), the lower cash cushion means you hit zero sooner.\n\n**Risks**\n1. **Below safety threshold**: Your runway falls to 3.85 months, well below the 6-month safety buffer. You have only about 3.9 months before cash runs out.\n2. **Customer concentration**: MegaCorp is 47.9% of revenue. A single customer's payment delay creates outsized exposure.\n\n**Recommendation**\nAct immediately. Contact MegaCorp to negotiate a partial advance, payment plan, or at least confirm the 60-day timeline. In parallel, cut discretionary spending (marketing, office, software) or delay non-critical hiring to extend runway. If neither works, secure a line of credit now\u2014do not wait until cash is critically low.\n</answer>"
+    }
+   },
+   {
+    "ts": 14.62668514251709,
+    "kind": "check",
+    "payload": {
+     "stage": "draft",
+     "ok": true,
+     "unmatched": [],
+     "direction_conflicts": []
+    }
+   },
+   {
+    "ts": 14.626694679260254,
+    "kind": "final",
+    "payload": {
+     "action": "execute",
+     "text": "<answer>\nMegaCorp Industries paying 60 days late cuts your runway from 6.48 months to 3.85 months\u2014a loss of 2.63 months. This drops you below the 6-month safety threshold, creating serious cash risk.\n\n**Numbers**\n- Baseline runway: 6.48 months\n- Scenario (60-day delay): 3.85 months\n- Runway reduction: 2.63 months\n- MegaCorp outstanding invoices: $88,435 (2 invoices)\n- MegaCorp share of monthly revenue: 47.9%\n- Current monthly cash loss: $34,073\n- Cash balance after delay impact: $131,339\n\n**Trade-offs**\nThe 60-day delay shifts ~$88k in collections from May\u2013June into July\u2013August, creating a one-time cash trough. While the monthly burn rate stays the same ($34,073/month), the lower cash cushion means you hit zero sooner.\n\n**Risks**\n1. **Below safety threshold**: Your runway falls to 3.85 months, well below the 6-month safety buffer. You have only about 3.9 months before cash runs out.\n2. **Customer concentration**: MegaCorp is 47.9% of revenue. A single customer's payment delay creates outsized exposure.\n\n**Recommendation**\nAct immediately. Contact MegaCorp to negotiate a partial advance, payment plan, or at least confirm the 60-day timeline. In parallel, cut discretionary spending (marketing, office, software) or delay non-critical hiring to extend runway. If neither works, secure a line of credit now\u2014do not wait until cash is critically low.\n</answer>",
+     "stopped_reason": "end_turn",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 22,
+      "matched": 22,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 22.176554203033447,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The answer directly addresses the impact of MegaCorp paying 60 days late, quantifying runway reduction, cash balance impact, and providing actionable recommendations."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "All figures match the tool results: baseline runway 6.48 months, scenario runway 3.85 months, reduction 2.63 months, outstanding invoices $88,435, MegaCorp share 47.9%, monthly cash loss $34,073, post-delay cash balance $131,339. The simulation correctly modeled a 60-day AR delay for MegaCorp Industries."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "The conclusion correctly identifies the breach of the 6-month safety threshold (3.85 < 6.0), warns appropriately, highlights customer concentration risk, and recommends concrete mitigations (negotiate with MegaCorp, cut discretionary spending, secure credit line). No invented facts."
+     },
+     "verdict": "PASS",
+     "note": "The answer is accurate and complete: a 60-day payment delay from MegaCorp would reduce your runway from 6.48 to 3.85 months, breaching the safety threshold, and the recommended actions are sound."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 10907,
+  "total_output_tokens": 1214,
+  "total_cost_usd": 0.031803,
+  "inference_seconds": 22.168,
+  "tool_seconds": 0.004,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 4198,
+    "output": 643,
+    "calls": 2,
+    "seconds": 14.7659010887146
+   },
+   "claude-haiku-4-5-20251001": {
+    "input": 6709,
+    "output": 571,
+    "calls": 2,
+    "seconds": 7.402054071426392
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

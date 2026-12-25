@@ -321,13 +321,20 @@ def _parts(tool_log: list[dict]) -> list[dict]:
 def direction_conflicts(text: str, tool_log: list[dict], current: dict | None = None) -> list[str]:
     """Phrases that say the opposite of every runway result: cash-positive, or
     below the safety threshold. `current` is the company's position today."""
-    parts, out = _parts(tool_log) + ([current] if current else []), []
+    parts = _parts(tool_log) + ([current] if current else [])
+    return _threshold_conflicts(text, parts) + _cash_conflicts(text, parts)
+
+def _threshold_conflicts(text: str, parts: list[dict]) -> list[str]:
+    out = []
     if parts and not any(p.get("below_safety_threshold") for p in parts):
         for m in _BELOW.finditer(text):
             before = re.split(r"[.!?\n]\s", text[:m.start()])[-1]
             if not _HYPOTHETICAL.search(before):
                 out.append(" ".join(text[max(0, m.start() - 40):m.end() + 40].split()))
-    seen = {p["cash_direction"] for p in parts}
+    return out
+
+def _cash_conflicts(text: str, parts: list[dict]) -> list[str]:
+    seen, out = {p["cash_direction"] for p in parts}, []
     if "losing cash" not in seen or "gaining cash" in seen:
         return out
     for m in _POSITIVE.finditer(text):

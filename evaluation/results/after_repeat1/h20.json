@@ -1,0 +1,135 @@
+{
+ "task_id": "h20",
+ "user_question": "If we give everyone a raise, how long does the cash last?",
+ "plan": {
+  "action": "clarify",
+  "rationale": "The question asks for the effect of a salary increase, but no percentage or amount is specified. This cannot be looked up in the database, so we must ask before planning any execution.",
+  "clarifying_questions": [
+   "What percentage raise are you giving everyone (e.g., across-the-board % increase to all salaries)?",
+   "When would the raise take effect \u2014 immediately (now) or from a future month?"
+  ]
+ },
+ "final_text": "<clarify>\n- What percentage raise are you giving everyone (e.g., across-the-board % increase to all salaries)?\n- When would the raise take effect \u2014 immediately (now) or from a future month?\n</clarify>",
+ "stopped_reason": "clarify",
+ "iterations": 0,
+ "success": true,
+ "success_reason": "clarify_by_planner",
+ "tool_log": [],
+ "check": {
+  "ok": true,
+  "checked": 0,
+  "matched": 0,
+  "unmatched": [],
+  "assumptions": [],
+  "direction_conflicts": [],
+  "claims": []
+ },
+ "verdict": {
+  "answers_question": {
+   "ok": true,
+   "why": "The question lacks a critical input \u2014 the size of the raise \u2014 that cannot be derived from the data. Asking for it is the correct response."
+  },
+  "right_figures": {
+   "ok": true,
+   "why": "No figures were used; a clarifying question was appropriately issued instead."
+  },
+  "sound_advice": {
+   "ok": true,
+   "why": "Both clarifying questions (percentage and effective date) are genuinely necessary to model the scenario, and no invented facts were introduced."
+  },
+  "verdict": "PASS",
+  "note": "The agent correctly identified that the raise amount is missing and asked the two questions needed to proceed."
+ },
+ "trace": {
+  "task_id": "h20",
+  "user_question": "If we give everyone a raise, how long does the cash last?",
+  "started_at": 1798177718.368862,
+  "finished_at": 1798177727.699248,
+  "wall_seconds": 9.3303861618042,
+  "steps": [
+   {
+    "ts": 4.284722805023193,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"clarify\",\n  \"rationale\": \"The question asks for the effect of a salary increase, but no percentage or amount is specified. This cannot be looked up in the database, so we must ask before planning any execution.\",\n  \"clarifying_questions\": [\n    \"What percentage raise are you giving everyone (e.g., across-the-board % increase to all salaries)?\",\n    \"When would the raise take effect \u2014 immediately (now) or from a future month?\"\n  ]\n}\n```",
+     "parsed_plan": {
+      "action": "clarify",
+      "rationale": "The question asks for the effect of a salary increase, but no percentage or amount is specified. This cannot be looked up in the database, so we must ask before planning any execution.",
+      "clarifying_questions": [
+       "What percentage raise are you giving everyone (e.g., across-the-board % increase to all salaries)?",
+       "When would the raise take effect \u2014 immediately (now) or from a future month?"
+      ]
+     },
+     "input_tokens": 1413,
+     "output_tokens": 124,
+     "latency_s": 4.283
+    }
+   },
+   {
+    "ts": 4.285016059875488,
+    "kind": "final",
+    "payload": {
+     "action": "clarify",
+     "text": "<clarify>\n- What percentage raise are you giving everyone (e.g., across-the-board % increase to all salaries)?\n- When would the raise take effect \u2014 immediately (now) or from a future month?\n</clarify>",
+     "stopped_reason": "clarify",
+     "success": true,
+     "check": {
+      "ok": true,
+      "checked": 0,
+      "matched": 0,
+      "unmatched": [],
+      "assumptions": [],
+      "direction_conflicts": []
+     },
+     "questions": [
+      "What percentage raise are you giving everyone (e.g., across-the-board % increase to all salaries)?",
+      "When would the raise take effect \u2014 immediately (now) or from a future month?"
+     ],
+     "reason": ""
+    }
+   },
+   {
+    "ts": 9.330379247665405,
+    "kind": "judge",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "answers_question": {
+      "ok": true,
+      "why": "The question lacks a critical input \u2014 the size of the raise \u2014 that cannot be derived from the data. Asking for it is the correct response."
+     },
+     "right_figures": {
+      "ok": true,
+      "why": "No figures were used; a clarifying question was appropriately issued instead."
+     },
+     "sound_advice": {
+      "ok": true,
+      "why": "Both clarifying questions (percentage and effective date) are genuinely necessary to model the scenario, and no invented facts were introduced."
+     },
+     "verdict": "PASS",
+     "note": "The agent correctly identified that the raise amount is missing and asked the two questions needed to proceed."
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 2883,
+  "total_output_tokens": 293,
+  "total_cost_usd": 0.013044,
+  "inference_seconds": 9.329,
+  "tool_seconds": 0.0,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 2883,
+    "output": 293,
+    "calls": 2,
+    "seconds": 9.328590631484985
+   }
+  }
+ },
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

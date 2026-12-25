@@ -725,7 +725,7 @@ header {
     <div class="logo-mark">📈</div>
     Cash Flow Runway
   </div>
-  <span class="company-chip">OrbitSaaS · Oct 2024 – Apr 2026</span>
+  <span class="company-chip">OrbitSaaS · Nov 2024 – Apr 2026</span>
   <div class="runway-widget">
     <div class="runway-pill loading" id="runway-pill">
       <div class="runway-dot pulse"></div>
@@ -1056,6 +1056,7 @@ function parseNumbers(raw) {
 function metricColor(label, value, rawLine) {
   const v = parseFloat((value || '').replace(/[$,]/g,''));
   const l = label.toLowerCase();
+  if ((value || '').startsWith('$')) return 'blue';   // the scale below is for months
   if (l.includes('safety') || l.includes('threshold')) return 'amber';
   if (l.includes('baseline') || l.includes('current')) return 'blue';
   if (l.includes('stress') || l.includes('worst') || l.includes('danger')) return 'red';
@@ -1132,7 +1133,7 @@ function renderAnswer(text) {
       for (const m of metrics) {
         const color = metricColor(m.label, m.value, m.raw);
         const displayVal = m.value || m.raw.slice(0, 12);
-        const isMonths = m.raw.toLowerCase().includes('month') || m.label.toLowerCase().includes('runway');
+        const isMonths = !(m.value || '').startsWith('$') && (m.raw.toLowerCase().includes('month') || m.label.toLowerCase().includes('runway'));
         const unit = isMonths ? 'mo' : '';
         html += `<div class="metric-card">
           <div class="metric-label">${esc(m.label)}</div>

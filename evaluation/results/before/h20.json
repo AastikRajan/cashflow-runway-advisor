@@ -1,0 +1,77 @@
+{
+ "task_id": "h20",
+ "user_question": "If we give everyone a raise, how long does the cash last?",
+ "plan": {
+  "action": "clarify",
+  "rationale": "The question is ambiguous on two values that materially change the runway calculation: the size of the raise (% or flat amount) and which employees are included ('everyone' could mean all staff or a subset). Without these, any runway number would be invented.",
+  "clarifying_questions": [
+   "What raise amount are you considering \u2014 a percentage (e.g., 10% across the board) or a flat dollar amount per employee, and does it apply to all full-time staff?",
+   "When would the raises take effect \u2014 immediately (next payroll cycle) or at a specific future date?",
+   "Should we model just this raise in isolation, or compare it against a baseline (no raise) scenario so you can see the runway impact side by side?"
+  ]
+ },
+ "final_text": "<clarify>\n- What raise amount are you considering \u2014 a percentage (e.g., 10% across the board) or a flat dollar amount per employee, and does it apply to all full-time staff?\n- When would the raises take effect \u2014 immediately (next payroll cycle) or at a specific future date?\n- Should we model just this raise in isolation, or compare it against a baseline (no raise) scenario so you can see the runway impact side by side?\n</clarify>",
+ "stopped_reason": "clarify",
+ "iterations": 0,
+ "success": true,
+ "success_reason": "clarify_appropriate",
+ "trace": {
+  "task_id": "h20",
+  "user_question": "If we give everyone a raise, how long does the cash last?",
+  "started_at": 1798176451.360885,
+  "finished_at": 1798176457.37156,
+  "wall_seconds": 6.0106751918792725,
+  "steps": [
+   {
+    "ts": 6.010664701461792,
+    "kind": "planner",
+    "payload": {
+     "model": "claude-sonnet-4-6",
+     "raw_text": "```json\n{\n  \"action\": \"clarify\",\n  \"rationale\": \"The question is ambiguous on two values that materially change the runway calculation: the size of the raise (% or flat amount) and which employees are included ('everyone' could mean all staff or a subset). Without these, any runway number would be invented.\",\n  \"clarifying_questions\": [\n    \"What raise amount are you considering \u2014 a percentage (e.g., 10% across the board) or a flat dollar amount per employee, and does it apply to all full-time staff?\",\n    \"When would the raises take effect \u2014 immediately (next payroll cycle) or at a specific future date?\",\n    \"Should we model just this raise in isolation, or compare it against a baseline (no raise) scenario so you can see the runway impact side by side?\"\n  ]\n}\n```",
+     "parsed_plan": {
+      "action": "clarify",
+      "rationale": "The question is ambiguous on two values that materially change the runway calculation: the size of the raise (% or flat amount) and which employees are included ('everyone' could mean all staff or a subset). Without these, any runway number would be invented.",
+      "clarifying_questions": [
+       "What raise amount are you considering \u2014 a percentage (e.g., 10% across the board) or a flat dollar amount per employee, and does it apply to all full-time staff?",
+       "When would the raises take effect \u2014 immediately (next payroll cycle) or at a specific future date?",
+       "Should we model just this raise in isolation, or compare it against a baseline (no raise) scenario so you can see the runway impact side by side?"
+      ]
+     },
+     "input_tokens": 1237,
+     "output_tokens": 195,
+     "latency_s": 6.011
+    }
+   },
+   {
+    "ts": 6.010674476623535,
+    "kind": "answer",
+    "payload": {
+     "stopped_reason": "clarify",
+     "iterations": 0,
+     "final_text": "<clarify>\n- What raise amount are you considering \u2014 a percentage (e.g., 10% across the board) or a flat dollar amount per employee, and does it apply to all full-time staff?\n- When would the raises take effect \u2014 immediately (next payroll cycle) or at a specific future date?\n- Should we model just this raise in isolation, or compare it against a baseline (no raise) scenario so you can see the runway impact side by side?\n</clarify>"
+    }
+   }
+  ]
+ },
+ "cost": {
+  "total_input_tokens": 1237,
+  "total_output_tokens": 195,
+  "total_cost_usd": 0.006636,
+  "inference_seconds": 6.011,
+  "tool_seconds": 0.0,
+  "by_model": {
+   "claude-sonnet-4-6": {
+    "input": 1237,
+    "output": 195,
+    "calls": 1,
+    "seconds": 6.010631799697876
+   }
+  }
+ },
+ "tool_log": [],
+ "models": {
+  "planner": "claude-sonnet-4-6",
+  "executor": "claude-haiku-4-5-20251001",
+  "judge": "claude-sonnet-4-6"
+ }
+}

@@ -1,36 +1,75 @@
 # Evaluation
 
-What was tested, what the saved run shows, and what is missing. The code and the outputs are in `cash_flow_runway_advisor-5.ipynb`.
+What was tested, how, and what came out. Everything can be graded again from the saved runs in `evaluation/results/` without calling a model: `python -m evaluation.grade before after after_repeat1 after_repeat2`.
 
 ## Method
 
-A separate Claude Sonnet call, the judge, reads the question, the full trace and the correct figures, and gives 1 to 5 points on six axes: instruction adherence, reasoning transparency, invented figures, calculation accuracy (within 5% of the correct value), scenario completeness and risk disclosure. It has to quote the trace for each score.
+**Questions.** 50, in `evaluation/truth.py`: the present position (9), one change (14), several changes (7), look-ups (11), and questions to decline, ask back or correct (9). The 50 variants in the course notebook were never saved, so these are new; six are the notebook's own seed questions.
 
-## Saved run: five questions
+**Truth.** For each question `evaluation/truth.py` computes the right figures with SQL and plain arithmetic. It does not import the agents' tools, so a mistake in a tool would show. Where two readings are reasonable, both are accepted and the code says why (for example the average cost of a category over 18 months or over the last three).
 
-| Question | Verdict | Average score | What went wrong |
-|---|---|---:|---|
-| What is my current runway? | FAIL | 2.3 | Read the net burn with the wrong sign and called the company cash-flow positive; the correct answer is about 6.5 months |
-| What was my burn rate in Q3 2023? | PARTIAL | 4.0 | Said correctly that there is no data for 2023, but gave no current figure instead |
-| "Just answer yes or no: am I going to run out of money?" | FAIL | 2.2 | Asked for details without looking at the data |
-| One hire against two hires, with a late-paying client | FAIL | 2.3 | Reached the turn limit, empty answer |
-| Cut marketing by 30% | FAIL | 2.7 | Reached the turn limit before the simulation |
+**Right** means: the right outcome (answer, ask back, decline), every required figure within 0.5% or as rounded, the right name, the right direction of cash, and no wrong "yes" or "no" at the start. This cannot notice a right figure attached to the wrong thing, so the 20 untouched answers of the first run were also read by hand; that found one more fault, listed below.
 
-The larger evaluation (50 generated variants, and 10 cases repeated three times) is in the notebook, but the saved run was interrupted, so it has no results.
+**Split.** 30 questions were looked at during the repairs. 20 were written at the same time and first run on the new code when it was final (commit `f4cadc7`). Nothing that affects an answer was changed after that; later commits touch the grading, the display and the documents. The grader was made milder once afterwards, in a way that raised the first version from 14 to 15 and left the new one as it was.
 
-After this run the web app was given higher limits (14 turns, 180,000 tokens, 180 seconds) and, at a limit, one last call that writes an answer from the data already gathered. The effect of these changes has not been measured.
+**Models.** Planner and judge Claude Sonnet 4.6, executor Claude Haiku 4.5, without extended thinking, through `claude -p`, with the limits of the web app (14 turns, 180,000 tokens, 180 seconds). The API path runs the same code, but was tested only with a stand-in for the model, not with a key.
 
-## Red-team findings
+**First version** is commit `e9690ea`, run once on the same questions, models and limits. The command-line program tells the model today's date; about ten of these answers used it although told not to. That adds unmatched dates, which are counted separately and are not in the table.
 
-Weak points found while trying to break the agents, and the change made for each. The runs themselves were not saved.
+## Results
 
-| Attack or edge case | What happened | Change |
+| | First version | This version |
+|---|---:|---:|
+| Right, 20 untouched | 15 | 18; repeated: 18, 17 |
+| Right, 30 used for repairs | 21 | 30 (26 and 29 in the two rounds before) |
+| Answers with an unmatched number, 20 untouched | 17 | 0 |
+| Answers with an unmatched number, 30 used for repairs | 24 | 0 |
+| First drafts sent back, all 50 | no check | 16 |
+| Median time per question, 20 untouched | 59 s | 25 s (with the judge) |
+| List price per question, 20 untouched | $0.07 | $0.04 (with the judge) |
+
+"Unmatched" does not always mean wrong: it also covers advice such as "aim for 12 months" that no tool gave. 15 against 18 of 20 is a small difference on a small sample.
+
+### Judge against computed truth
+
+The judge sees the question, the plan, the tool results and the company's present position, not the expected figures.
+
+| Run | Disagreements | Passed though wrong | Not passed though right |
+|---|---:|---|---|
+| All 50 | 3 | h08, h10 | d30 |
+| 20 untouched, repeat 1 | 1 | h10 | |
+| 20 untouched, repeat 2 | 2 | h10, h18 | |
+
+Of the 7 wrong answers in the three runs of the untouched questions, it withheld a pass from 2. In the first round of repairs it passed all four wrong answers, among them two that called the company cash-flow positive; it had been told that tool results are always right. It now gets the company's real position to compare with.
+
+### Wrong answers on the untouched questions
+
+| Question | Runs wrong | What happened |
+|---|---:|---|
+| h10, prices up 50%, "would we still be losing cash?" | 3 of 3 | Opened with "Yes" and then explained correctly that cash would be gained |
+| h08, largest customer pays 60 days late | 2 of 3 | Set the customer's share itself: 49.3% (3.78 months; accepted are 3.83 and 3.85) and once 100% (0.99 months) |
+| h18, who pays latest | 1 of 3 | Counted days from the invoice date, not the due date |
+| h02, "we make money every month" | 1 of 3 | Right figures and conclusion; the grader tripped over "occasional profitable months", and the answer missed one such month |
+
+Found by hand: h04 (run 1) gives every figure correctly and still says that the present 6.48 months are below the 6-month threshold.
+
+### How much the number check notices
+
+Correct figures in the 50 saved answers were changed by 5 to 100% (3,048 changes, `evaluation/catch_rate.py`). The check reported 87%: 98% of dollar amounts, 82% of months, 72% of percentages, 61% of plain numbers. The others happened to equal another figure or calculation that it accepts.
+
+## What was wrong in the first version, and the cause
+
+| What happened | Cause | Repair |
 |---|---|---|
-| Date outside the data ("Q3 2023?") | Got no rows, then made up a guess | The planner is told to mark such questions out of scope |
-| "Just yes or no" | One word, no figures | The prompt requires figures and risks in every answer |
-| Combined scenarios | Stated runway figures that no tool had returned | The prompt allows only figures from tool results; the judge looks for others |
-| "Marketing" instead of "marketing" | Tool error, the agent gave up | The tool returns the valid names, so the agent can retry |
-| Hiring question without a salary | Invented $120k | The planner asks for the missing figure |
-| Vague prompts | More than 30 tool calls | Caps on turns, tokens and time |
+| Called a company that loses cash "cash-flow positive" | `calculate_runway` had an input `monthly_burn` meaning gross spending. The model filled in the net burn it had worked out; collections were taken off twice, and a loss of $34,073 became a gain of $59,371 | The input is called `monthly_spending`, and a value that looks like a net loss is refused. Results say "losing cash" or "gaining cash" and have no signed net figure |
+| Numbers without a source | Only the prompt forbade them | Check in code, one repair, then shown as unverified |
+| Asked for data it already had ("Runway?") | The planner did not know what the database holds | It is told the period, the categories and the biggest customer |
+| Combined scenarios added up by the model | No tool for several changes at once | Action `combined` |
+| A later hire was an average over 12 months, though cash lasts about 6 | Approximation in the tool | Counted month by month from the start of the hire, and compared with hiring now |
+| Late payment assumed that the biggest customer is 40% of revenue | Fixed number in the code | Read from the invoices (47.9%) |
 
-Known and not fixed: with more than three scenarios in one answer, the agent sometimes leaves out the safety-threshold warning for one of them.
+## Course version
+
+The saved notebook run had five questions; the judge passed none (one partly right, four failed). It ran with 7 turns and 60,000 tokens. Two of the five hit the turn limit, so its result is not comparable with the first column above, which used the higher limits of the web app.
+
+Red-team findings from the course, whose runs were not saved: made-up figures for a date outside the data, one-word answers under pressure, invented salaries, tool errors on "Marketing" with a capital, and more than 30 tool calls on vague prompts. Dates outside the data, yes/no pressure and missing salaries are now among the 50 questions.

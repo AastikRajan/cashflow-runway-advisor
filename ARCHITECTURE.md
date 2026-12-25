@@ -8,7 +8,7 @@
 
 **Reasoning.** Planning and grading are the two roles that hurt most when reasoning quality slips: a sloppy plan cascades into wasted tool calls, and a sloppy judge invalidates the entire evaluation matrix. Both are infrequent per task (one call each), so the Sonnet price tag is amortized. Execution, by contrast, is high-volume tool dispatch and short summarization once the plan is set — exactly where Haiku is strongest at ≈3× lower cost.
 
-**Tradeoff.** Haiku occasionally formats the `<answer>` block more loosely than Sonnet would. The `EXECUTOR_SYSTEM_V3` prompt enforces required sections (Numbers / Trade-offs / Risks / Recommendation), and `_classify_success` rejects any output missing the `<answer>…</answer>` envelope, so format slips become failures we measure rather than slip past us.
+**Tradeoff.** Haiku occasionally formats the `<answer>` block more loosely than Sonnet would. The `EXECUTOR_SYSTEM_V4` prompt enforces required sections (Numbers / Trade-offs / Risks / Recommendation), and `_classify_success` rejects any output missing the `<answer>…</answer>` envelope, so format slips become failures we measure rather than slip past us.
 
 ---
 
@@ -21,6 +21,8 @@
 | Action enum | **Code** (`KNOWN_ACTIONS` whitelist) | Prevents the agent from inventing actions like `"raise_emergency_round"`. |
 | Plan routing (`clarify` / `execute` / `out_of_scope`) | **LLM** (Planner) | Requires NL interpretation of vague intent — exactly what `if/else` can't do. |
 | Risk synthesis | **LLM** (Executor `<Risks>` block) | Which uncertainty matters *for this user* is a semantic judgement (concentration vs seasonality vs one-off). |
+| Number check | **Code** (`agent/verify.py`) | Whether a figure occurs in the tool results is a fact, not a judgement. Failed answers go back once, then are shown as unverified. |
+| Right figure for the right thing | **LLM** (Judge) | Code sees that 4.83 months exists, not that it belongs to the hire and not to today. |
 | Success classification | **Code** (`_classify_success`) | Structural check on `<answer>` envelope + `stopped_reason`. We don't let the agent grade itself. |
 
 ---
@@ -43,7 +45,7 @@ Three layers of defense, each independently sufficient:
 
 1. **Tool layer.** Every tool returns `{status: 'error', error: ..., available: [...]}` rather than raising. The loop never crashes; the model reads the envelope and self-corrects. Empirically this kicks in most often on category-name casing (`"Marketing"` vs `"marketing"`) — the `available` list teaches the model the correct enum.
 
-2. **Executor layer.** `EXECUTOR_SYSTEM_V3` explicitly instructs the model to read tool errors and either retry with corrected inputs or surface the gap to the user. Errors are *not* treated as task-fatal.
+2. **Executor layer.** `EXECUTOR_SYSTEM_V4` explicitly instructs the model to read tool errors and either retry with corrected inputs or surface the gap to the user. Errors are *not* treated as task-fatal.
 
 3. **Guardrail layer.** Hard kill switches: `max_iterations=7`, `max_total_tokens=60_000`, `max_wall_seconds=60`, `tool_timeout_s=10`. A trip yields `stopped_reason ∈ {max_iterations, token_budget, wall_clock}` and an explicit `guardrail` step in the trace. `_classify_success` marks these as failures so they don't contaminate the success-rate metric.
 
@@ -51,7 +53,7 @@ Three layers of defense, each independently sufficient:
 
 ## 5. Architecture Diagram
 
-The judge runs in the evaluation notebook, not in the web app. The web app also uses higher limits than those in ADR-4: 14 turns, 180,000 tokens, 180 seconds, 15 seconds per tool.
+`run_task()` in `agent/orchestrator.py` is this whole run; the web app and the evaluation both call it. Both use higher limits than those in ADR-4: 14 turns, 180,000 tokens, 180 seconds, 15 seconds per tool.
 
 ```mermaid
 flowchart TD
@@ -67,12 +69,16 @@ flowchart TD
     T2 --> L
     T3 --> L
     L -->|end_turn| A[Final answer<br/>Numbers / Trade-offs / Risks / Rec]
-    A --> J[Judge Agent<br/>Sonnet 4.6<br/>+ ground truth + citations]
-    J --> R[6-axis verdict + scores]
+    A --> V{number check<br/>every figure against<br/>the tool results}
+    V -->|unmatched, first time| E
+    V -->|ok, or shown as unverified| J[Judge Agent<br/>Sonnet 4.6]
+    C --> J
+    O --> J
+    J --> R[verdict shown under the answer]
     classDef ai fill:#e6f0ff,stroke:#4a80c0;
     classDef rule fill:#fff4e6,stroke:#c08040;
     class P,E,J ai;
-    class T1,T2,T3,L rule;
+    class T1,T2,T3,L,V rule;
 ```
 
 **Legend.** Blue = LLM-driven nodes. Orange = deterministic Python.
