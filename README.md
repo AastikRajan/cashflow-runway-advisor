@@ -37,7 +37,3 @@ More: [design decisions](ARCHITECTURE.md), [evaluation and red-team findings](PE
 ## Tech
 
 Python, FastAPI, server-sent events, SQLite, pandas, Anthropic API. The code was written with the help of an AI coding agent (Claude Code).
-
-## License
-
-MIT
