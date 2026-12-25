@@ -4,13 +4,13 @@ What was tested, how, and what came out. Everything can be graded again from the
 
 ## Method
 
-**Questions.** 50, in `evaluation/truth.py`: the present position (9), one change (14), several changes (7), look-ups (11), and questions to decline, ask back or correct (9). The 50 variants in the course notebook were never saved, so these are new; six are the notebook's own seed questions.
+**Questions.** 50, in `evaluation/truth.py`: the present position (9), one change (15), several changes (7), look-ups (11), and questions to decline, ask back or correct (8). The 50 variants in the course notebook were never saved, so these are new; six are the notebook's own seed questions.
 
 **Truth.** For each question `evaluation/truth.py` computes the right figures with SQL and plain arithmetic. It does not import the agents' tools, so a mistake in a tool would show. Where two readings are reasonable, both are accepted and the code says why (for example the average cost of a category over 18 months or over the last three).
 
 **Right** means: the right outcome (answer, ask back, decline), every required figure within 0.5% or as rounded, the right name, the right direction of cash, and no wrong "yes" or "no" at the start. This cannot notice a right figure attached to the wrong thing, so the 20 untouched answers of the first run were also read by hand; that found one more fault, listed below.
 
-**Split.** 30 questions were looked at during the repairs. 20 were written at the same time and first run on the new code when it was final (commit `f4cadc7`). Nothing that affects an answer was changed after that; later commits touch the grading, the display and the documents. The grader was made milder once afterwards, in a way that raised the first version from 14 to 15 and left the new one as it was.
+**Split.** 30 questions were looked at during the repairs. 20 were written at the same time and first run on the new code when it was final (commit `f4cadc7`). (29 of the 30 other answers come from the commit before, which differs only in one source that the number check reads.) Nothing that affects an answer was changed after that; later commits touch the grading, the display and the documents. The grader was made milder once afterwards, in a way that raised the first version from 14 to 15 and left the new one as it was.
 
 **Models.** Planner and judge Claude Sonnet 4.6, executor Claude Haiku 4.5, without extended thinking, through `claude -p`, with the limits of the web app (14 turns, 180,000 tokens, 180 seconds). The API path runs the same code, but was tested only with a stand-in for the model, not with a key.
 
@@ -47,7 +47,7 @@ Of the 7 wrong answers in the three runs of the untouched questions, it withheld
 | Question | Runs wrong | What happened |
 |---|---:|---|
 | h10, prices up 50%, "would we still be losing cash?" | 3 of 3 | Opened with "Yes" and then explained correctly that cash would be gained |
-| h08, largest customer pays 60 days late | 2 of 3 | Set the customer's share itself: 49.3% (3.78 months; accepted are 3.83 and 3.85) and once 100% (0.99 months) |
+| h08, largest customer pays 60 days late | 2 of 3 | Set the customer's share itself: 49.3%, its share of recent payments (3.78 months; accepted are 3.83, 3.85 and 4.29) and once 100% (0.99 months) |
 | h18, who pays latest | 1 of 3 | Counted days from the invoice date, not the due date |
 | h02, "we make money every month" | 1 of 3 | Right figures and conclusion; the grader tripped over "occasional profitable months", and the answer missed one such month |
 
