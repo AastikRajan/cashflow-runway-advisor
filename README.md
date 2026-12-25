@@ -2,7 +2,7 @@
 
 A web app where Claude agents answer cash questions for a small company, such as "What is my runway?" or "Can I afford to hire a $140k engineer?". The figures come from tools that query a database and do the arithmetic in code; the model plans, calls the tools and writes the answer. A program then checks every number in the answer against the tool results, and a second model reviews the finished answer.
 
-A team project of three for the Generative AI course at Johns Hopkins University, 2026: **Xing Wang, Yi Lu, Aastik Rajan**.
+A team project of three for the Generative AI course at Johns Hopkins University, 2026: **Xing Wang, Yi Lu, Aastik Rajan**. The first version is the work of all three; the number check, the judge in the app and the evaluation below were added in December 2026 by Aastik Rajan.
 
 The company, OrbitSaaS, is fictional: 18 months of invoices, expenses and cash balances made by `agent/data.py` with a fixed seed. It loses $34,073 a month and has 6.5 months of runway, 4.8 after a $140k hire.
 
