@@ -74,8 +74,10 @@ def query_financials(conn: sqlite3.Connection, sql: str, max_rows: int = 50) -> 
 # ----------- Tool 2: calculate_runway ---------------------------------------
 #
 # No field here is called "burn", and none carries its meaning in a plus or
-# minus sign. An earlier version returned `monthly_net_burn: 34073`, and the
-# model read the positive number as money coming in.
+# minus sign. The first version had an input `monthly_burn` that meant gross
+# spending. The model filled in the net burn it had worked out itself (34,073),
+# the tool took collections off a second time, and the company looked as if it
+# gained 59,371 a month.
 
 LOSING, GAINING, EVEN = "losing cash", "gaining cash", "break-even"
 
@@ -108,12 +110,13 @@ def _months_until_empty(cash: float, net_loss: float,
     return now + cash / net_loss
 
 def _describe(cash: float, spending: float, collections: float,
-              net_loss: float, runway: float | None) -> str:
+              net_loss: float, runway: float | None, threshold: float) -> str:
     flow = f"spends ${spending:,.0f} and collects ${collections:,.0f} per month"
     direction = _direction(net_loss)
     if direction == LOSING:
         tail = ("Cash is already used up." if runway == 0 else
-                f"Cash of ${cash:,.0f} lasts {runway:.2f} months.")
+                f"At this rate cash of ${cash:,.0f} RUNS OUT after {runway:.2f} months, "
+                f"{'BELOW' if runway < threshold else 'ABOVE'} the {threshold:g}-month safety threshold.")
         return f"The company is LOSING ${net_loss:,.0f} of cash per month ({flow}). {tail}"
     if direction == GAINING:
         return (f"The company is GAINING ${-net_loss:,.0f} of cash per month ({flow}). "
@@ -123,7 +126,7 @@ def _describe(cash: float, spending: float, collections: float,
 def calculate_runway(
     conn: sqlite3.Connection,
     cash_balance: float | None = None,
-    monthly_burn: float | None = None,
+    monthly_spending: float | None = None,
     scenario_deltas: dict | None = None,
     burn_window_months: int = 3,
     safety_threshold_months: float = 6.0,
@@ -155,13 +158,26 @@ def calculate_runway(
     if snap.empty:
         return _err("no cash snapshots available")
 
+    real_cash = float(snap.iloc[0]["cash_balance"])
+    instead = []        # what the caller put in place of the company's own figures
     if cash_balance is None:
-        cash_balance = float(snap.iloc[0]["cash_balance"])
+        cash_balance = real_cash
+    elif abs(cash_balance - real_cash) > 1:
+        instead.append(f"cash of ${cash_balance:,.0f} instead of the real ${real_cash:,.0f}")
 
     window = snap.head(max(1, burn_window_months))
     window_expenses = window["expenses_in_month"].astype(float)
     collections = float(window["collections_in_month"].astype(float).mean())
-    spending = float(window_expenses.mean()) if monthly_burn is None else float(monthly_burn)
+    spending = real_spending = float(window_expenses.mean())
+    if monthly_spending is not None:
+        spending = float(monthly_spending)
+        if spending < 0.5 * real_spending:
+            return _err(
+                f"monthly_spending is ALL spending before customer payments; the real figure is "
+                f"{real_spending:,.0f}. {spending:,.0f} looks like a net loss. Leave the field out "
+                f"for the current runway; for a cut use simulate_scenario.")
+        if abs(spending - real_spending) > 1:
+            instead.append(f"spending of ${spending:,.0f} instead of the real ${real_spending:,.0f}")
     stdev = float(window_expenses.std(ddof=0)) if len(window_expenses) > 1 else 0.0
 
     deltas = scenario_deltas or {}
@@ -196,7 +212,8 @@ def calculate_runway(
 
     return _ok(
         as_of=str(snap.iloc[0]["snapshot_date"]),
-        summary=_describe(cash_balance, spending, collections, net_loss, runway),
+        summary=(f"HYPOTHETICAL, with {' and '.join(instead)}: " if instead else "") + _describe(cash_balance, spending, collections, net_loss, runway,
+                          safety_threshold_months),
         cash_direction=_direction(net_loss),
         cash_balance=_r(cash_balance),
         monthly_spending=_r(spending),
@@ -207,6 +224,7 @@ def calculate_runway(
         runway_low=_r(low),      # pessimistic: spending one std higher
         runway_high=_r(high),    # optimistic: spending one std lower
         spending_stdev=_r(stdev),
+        hypothetical=bool(instead),
         burn_window_months=burn_window_months,
         safety_threshold_months=safety_threshold_months,
         below_safety_threshold=runway is not None and runway < safety_threshold_months,
@@ -289,7 +307,8 @@ def _effects(conn: sqlite3.Connection, action: str, params: dict) -> dict:
         if days <= 0 or not (0 < share <= 1):
             return _err("ar_delay requires days > 0 and 0 < customer_share <= 1")
         deltas = {"ar_delay_days": days * share}
-        whose = f"{name}, " if given is None else ""
+        whose = (f"{name}, " if given is None else "" if abs(share - real_share) < 0.01 else
+                 f"HYPOTHETICAL share instead of the real {real_share*100:.1f}% of {name}: ")
         description = f"{whose}{share*100:.1f}% of revenue, pays {days:g} days later (one-time cash hit)"
 
     elif action == "price_increase":
@@ -438,8 +457,8 @@ TOOL_SCHEMAS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "cash_balance": {"type": "number", "description": "Override cash; default = latest snapshot."},
-                "monthly_burn": {"type": "number", "description": "Override gross monthly spending; default = trailing-window average."},
+                "cash_balance": {"type": "number", "description": "Leave out: the tool reads the real balance. Only for a what-if with a different balance that the user names."},
+                "monthly_spending": {"type": "number", "description": "Leave out: the tool reads the real spending. Only for a what-if with a different total monthly spending (before customer payments, NOT the net loss) that the user names."},
                 "scenario_deltas": {
                     "type": "object",
                     "description": (
@@ -476,7 +495,7 @@ TOOL_SCHEMAS = [
                         "hire: salary_annual, count, start_month_offset. "
                         "delay_hire: salary_annual, delay_months, count. "
                         "cut_spend: category, pct. "
-                        "ar_delay: days, customer_share (0-1; leave out to use the biggest customer's real share). "
+                        "ar_delay: days, customer_share (0-1; leave out unless the user states a share: the tool knows the biggest customer's real one). "
                         "price_increase: pct. "
                         "raise_capital: amount. "
                         "combined: actions = [{\"action\": ..., \"params\": {...}}, ...]."

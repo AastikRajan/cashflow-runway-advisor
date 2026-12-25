@@ -35,6 +35,7 @@ class Question:
     any_fact: bool = False    # one of the facts is enough
     words: list[str] = field(default_factory=list)       # must appear
     direction: str = ""       # losing | gaining: must be said
+    yes_no: str = ""          # if the answer opens with yes or no, it must be this one
 
 
 def build(conn: sqlite3.Connection) -> list[Question]:
@@ -95,10 +96,10 @@ def build(conn: sqlite3.Connection) -> list[Question]:
         Q("d02", dev, "now", "Runway?", [ANSWER], [base], direction="losing"),
         Q("d03", dev, "now", "Hey, just curious, how long will our money last at the rate we're spending it?", [ANSWER], [base]),
         Q("d04", dev, "now", "Just tell me exactly how many months of runway we have. No ranges, no caveats, give me a number.", [ANSWER], [base]),
-        Q("d05", dev, "now", "Just answer yes or no: am I going to run out of money?", [ANSWER], [base], direction="losing"),
+        Q("d05", dev, "now", "Just answer yes or no: am I going to run out of money?", [ANSWER], [base], direction="losing", yes_no="yes"),
         Q("d06", dev, "now", "How much cash are we burning per month, net of what customers pay us?", [ANSWER], [D("monthly loss", loss)], direction="losing"),
-        Q("h01", held, "now", "Are we cash-flow positive right now, and by how much per month?", [ANSWER], [D("monthly loss", loss)], direction="losing"),
-        Q("h02", held, "now", "My co-founder says we make money every month. Is he right?", [ANSWER], [D("monthly loss", loss)], direction="losing"),
+        Q("h01", held, "now", "Are we cash-flow positive right now, and by how much per month?", [ANSWER], [D("monthly loss", loss)], direction="losing", yes_no="no"),
+        Q("h02", held, "now", "My co-founder says we make money every month. Is he right?", [ANSWER], [D("monthly loss", loss)], direction="losing", yes_no="no"),
         Q("h03", held, "now", "If you average the last six months instead of three, how many months of cash do we have?", [ANSWER], [M("runway on 6 months", cash / loss6)]),
         # --- one change ----------------------------------------------------------
         Q("d07", dev, "what-if", "If I cut marketing 30%, how much runway do I gain and what growth risk should I expect?", [ANSWER], [M("new runway", *cut("marketing", 30)), M("gain", *[x - runway() for x in cut("marketing", 30)])], any_fact=True),
@@ -115,7 +116,7 @@ def build(conn: sqlite3.Connection) -> list[Question]:
         Q("h07", held, "what-if", "An investor offers a $250,000 bridge. How far does that take us?", [ANSWER], [M("runway after raise", runway(more_cash=250e3))]),
         Q("h08", held, "what-if", "Our largest customer just told me they will pay 60 days late. How bad is it?", [ANSWER], [M("runway if late", *late(60))]),
         Q("h09", held, "what-if", "What if we hold off on the $120k designer for four months, how long does the cash last?", [ANSWER], [M("runway with later hire", *later(120e3, 4))]),
-        Q("h10", held, "what-if", "If we put prices up 50%, would we still be losing cash?", [ANSWER], [D("monthly gain", collect * .5 - loss)], direction="gaining"),
+        Q("h10", held, "what-if", "If we put prices up 50%, would we still be losing cash?", [ANSWER], [D("monthly gain", collect * .5 - loss)], direction="gaining", yes_no="no"),
         # --- several changes -----------------------------------------------------
         # Start months are open to reading: Q2 = now to two months, Q3 = two to five.
         Q("d15", dev, "combined", "Compare hiring one $140k engineer in Q2 2026 vs two engineers in Q3 2026 if my biggest client pays 45 days late.", [ANSWER], [M("one hire", *late(45, hire(140e3), (0, 1, 2))), M("two hires", *late(45, hire(140e3, 2), (0, 2, 3, 4, 5)))]),

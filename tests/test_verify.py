@@ -43,6 +43,8 @@ def test_honest_figures_pass(conn, answer):
 @pytest.mark.parametrize("answer, caught", [
     ("Runway is 9.2 months.", "9.2 months"),
     ("Runway is 6.4 months.", "6.4 months"),                  # wrong rounding
+    ("Aim for 9+ months of runway.", "9+ months"),
+    ("Cash runs out in October 2026.", "October 2026"),        # it is November
     ("Runway is nine months.", "nine months"),
     ("You lose $43,073 per month.", "$43,073"),               # digits swapped
     ("You have $1.2M in the bank.", "$1.2M"),
@@ -96,9 +98,31 @@ def test_calling_a_losing_company_positive_is_caught(conn):
     assert ok["ok"]
 
 
+def test_wrong_side_of_the_threshold_is_caught(conn):
+    log = run(conn, RUNWAY)                                      # 6.48 months, threshold 6
+    wrong = check_answer("Runway?", "Your runway is below the 6-month safety threshold.", log, WINDOW)
+    assert not wrong["ok"]
+    for fine in ("You are above the 6-month safety threshold.",
+                 "A new hire could push you below the 6-month safety threshold."):
+        assert check_answer("Runway?", fine, log, WINDOW)["ok"]
+
+
+def test_sql_may_calculate_with_known_numbers(conn):
+    log = run(conn, ("query_financials", {"sql": "SELECT SUM(amount) AS total FROM invoices"}),
+              ("query_financials", {"sql": "SELECT SUM(amount) AS big FROM invoices WHERE customer_id = 1"}))
+    total, big = (c["result"]["rows"][0] for c in log)
+    log += run(conn, ("query_financials",
+                      {"sql": f"SELECT ROUND(100.0 * {big['big']} / {total['total']}, 2) AS share_pct"}))
+    assert bad("The share is 47.86%.", log) == []
+
+
 def test_positive_is_fine_when_a_scenario_says_so(conn):
     log = run(conn, ("simulate_scenario", {"action": "price_increase", "params": {"pct": 40}}))
     assert check_answer("Prices +40%?", "You become cash-flow positive: $3,304 a month.", log, WINDOW)["ok"]
+
+
+def test_marketing_30_is_not_a_date():
+    assert [c.text for c in find_numbers("Cut marketing 30% by Mar 30, 2026.")] == ["30%"]
 
 
 def test_labels_and_counts_are_not_figures():

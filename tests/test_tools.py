@@ -42,6 +42,18 @@ def test_break_even():
     assert r["cash_direction"] == "break-even" and r["runway_months"] is None
 
 
+def test_net_loss_is_refused_as_spending(losing):
+    """The mistake behind "you are cash-flow positive" in the first version."""
+    r = calculate_runway(losing, cash_balance=220778.18, monthly_spending=34073.23)
+    assert r["status"] == "error" and "net loss" in r["error"]
+
+
+def test_other_inputs_are_labelled_hypothetical(losing):
+    r = calculate_runway(losing, cash_balance=2_400_000)
+    assert r["summary"].startswith("HYPOTHETICAL") and "$220,778" in r["summary"]
+    assert not calculate_runway(losing)["hypothetical"]
+
+
 def test_no_field_leaves_the_sign_open(losing):
     assert not [k for k in calculate_runway(losing) if "net" in k]
 

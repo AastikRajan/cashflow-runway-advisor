@@ -9,8 +9,9 @@ monthly amount, cash left after n months, and so on). Each number ends up as
   assumption  a value the model chose as tool input; nobody gave it
   unmatched   no source: possibly invented
 
-It also flags an answer that calls the company cash-flow positive, or says that
-cash never runs out, when no tool result of the run says so.
+It also flags an answer that calls the company cash-flow positive, says that
+cash never runs out, or puts a runway below the safety threshold, when no tool
+result of the run says so.
 
 What it cannot see: a real number used for the wrong thing. "Runway is 4.83
 months" passes if 4.83 months came from a scenario and not from the baseline.
@@ -19,6 +20,7 @@ Counts up to 10 written without a unit ("two options", "3 steps") are skipped.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -27,7 +29,7 @@ from typing import Any, Iterable
 
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
           "september", "october", "november", "december"]
-_MON = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+_MON = "(?:" + "|".join(MONTHS + [m[:3] + r"\b\.?" for m in MONTHS] + [r"sept\b\.?"]) + ")"
 
 # ---------------------------------------------------------------------------
 # Numbers in text
@@ -46,7 +48,7 @@ class Claim:
 _NUMBER = re.compile(
     r"(?<![\w.,])(?P<usd>\$\s?)?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
     r"(?P<scale>\s?(?:million|thousand)\b|[kKmM]\b)?"
-    r"(?P<unit>\s?%|[\s-]*(?:percent|pct|pp|percentage[\s-]points?|points?)\b"
+    r"\+?(?P<unit>\s?%|[\s-]*(?:percent|pct|pp|percentage[\s-]points?|points?)\b"
     r"|[\s-]*(?:months?|mos?)\b|[\s-]*(?:days?|d)\b|[\s-]*(?:years?|yrs?)\b|\s(?:dollars|USD)\b)?"
     r"(?!\d|[A-Za-z])")
 _WORDS = {w: i for i, w in enumerate(
@@ -183,9 +185,12 @@ def collect_facts(question: str, tool_log: list[dict]) -> tuple[list[Fact], list
             continue
         if tool == "query_financials":
             sql = (call.get("input") or {}).get("sql", "")
-            # SELECT 123 AS x would let the model vouch for its own number.
+            # SELECT 123 AS x would let the model vouch for its own number. Without
+            # a table, a query counts only if it calculates with known numbers.
             if not re.search(r"\b(invoices|expenses|cash_snapshots|customers)\b", sql, re.I):
-                continue
+                literals = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", sql)]
+                if not all(x in (1, 2, 12, 100) or known(x) for x in literals):
+                    continue
             facts += _table_facts(result.get("rows", []), f"query #{n + 1}")
             facts.append(Fact(result.get("row_count", 0), "any", f"rows of query #{n + 1}"))
             continue
@@ -255,7 +260,7 @@ def _derived(facts: list[Fact]) -> Iterable[Fact]:
 
     cash, loss, spend, collect = (named("cash_balance"), named("monthly_cash_loss"),
                                   named("monthly_spending"), named("monthly_collections"))
-    months = {f.value for f in facts if f.kind == "months" and "runway" in f.source}
+    months = {f.value for f in facts if f.kind == "months" and ".runway" in f.source}
     limit = named("safety_threshold_months")
     for m in months:
         yield D(m / 12, "years", f"{m} months / 12")
@@ -294,20 +299,34 @@ def _matches(claim: Claim, fact: Fact) -> bool:
 _POSITIVE = re.compile(
     r"cash[\s-]flow[\s-]positive|cash[\s-]positive|\bprofitable\b|(?:infinite|indefinite|unlimited) runway"
     r"|(?:gaining|generating|earning|accumulating) \$?[\d,.]+k? (?:of |in )?(?:net )?(?:cash )?(?:per|a|each|every) month"
-    r"|(?:never|not) run(?:ning)? out of (?:cash|money)", re.I)
+    r"|(?:never|not) run(?:ning)? out of (?:cash|money)(?!\s*(?:immediately|yet|now|today|soon|tomorrow|this|right|in the next))", re.I)
 _NEGATED = re.compile(r"\b(?:not|n't|never|no|isn't|aren't|than|until|become|becoming|reach|reaching|"
                       r"to be|get to|far from|if|would|wrong|incorrect|false|claim|before|toward|towards|"
                       r"achieve|path to|whether)\b", re.I)
 
-def direction_conflicts(text: str, tool_log: list[dict]) -> list[str]:
-    """Phrases that call the company cash-positive when no tool result does."""
-    seen = {part.get("cash_direction")
-            for call in tool_log if isinstance(call.get("result"), dict)
-            for part in (call["result"], call["result"].get("baseline") or {},
-                         call["result"].get("scenario") or {})}
+_HYPOTHETICAL = re.compile(r"\b(?:not|n't|no|never|if|would|could|can|may|might|before|risk|risks|risking|"
+                           r"push|pushes|drop|drops|fall|falls|avoid|until|near|close|toward|towards|"
+                           r"dips?|slips?|any)\b", re.I)
+_BELOW = re.compile(r"(?:below|under|breach\w*)\W+(?:\w+\W+){0,3}?(?:safety )?threshold", re.I)
+
+def _parts(tool_log: list[dict]) -> list[dict]:
+    """Every runway result of the run: plain, baseline and scenario."""
+    return [part for call in tool_log if isinstance(call.get("result"), dict)
+            for part in (call["result"], call["result"].get("baseline"), call["result"].get("scenario"))
+            if part and "cash_direction" in part]
+
+def direction_conflicts(text: str, tool_log: list[dict], current: dict | None = None) -> list[str]:
+    """Phrases that say the opposite of every runway result: cash-positive, or
+    below the safety threshold. `current` is the company's position today."""
+    parts, out = _parts(tool_log) + ([current] if current else []), []
+    if parts and not any(p.get("below_safety_threshold") for p in parts):
+        for m in _BELOW.finditer(text):
+            before = re.split(r"[.!?\n]\s", text[:m.start()])[-1]
+            if not _HYPOTHETICAL.search(before):
+                out.append(" ".join(text[max(0, m.start() - 40):m.end() + 40].split()))
+    seen = {p["cash_direction"] for p in parts}
     if "losing cash" not in seen or "gaining cash" in seen:
-        return []
-    out = []
+        return out
     for m in _POSITIVE.finditer(text):
         before = re.split(r"[.!?\n]", text[:m.start()])[-1][-70:]
         if not _NEGATED.search(before) and not text[m.end():m.end() + 1] == "?":
@@ -324,14 +343,15 @@ def _allowed_months(question: str, tool_log: list[dict], facts: list[Fact],
         first, last = (date.fromisoformat(d) for d in data_window)
         ok |= set(range(_index(first.year, first.month), _index(last.year, last.month) + 1))
         for f in facts:
-            if f.kind == "months" and f.value < 240:
+            if f.kind == "months" and ".runway" in f.source and f.value < 240:
                 end = _index(last.year, last.month) + f.value       # month-end + runway
-                ok |= {int(end), int(end) + 1}
+                ok.add(math.ceil(end))
     return ok
 
 def check_answer(question: str, answer: str, tool_log: list[dict],
-                 data_window: tuple[str, str] | None = None) -> dict:
-    """tool_log: [{"tool", "input", "result"}, ...] of this run, in order."""
+                 data_window: tuple[str, str] | None = None, current: dict | None = None) -> dict:
+    """current: calculate_runway() without arguments, to check the direction.
+    tool_log: [{"tool", "input", "result"}, ...] of this run, in order."""
     facts, chosen = collect_facts(question, tool_log)
     if data_window:
         first, last = (date.fromisoformat(d) for d in data_window)
@@ -356,7 +376,7 @@ def check_answer(question: str, answer: str, tool_log: list[dict],
         ok = bool(allowed & set(range(first, last + 1)))
         claims.append(Claim(text, 0, "date", 0, text, "matched" if ok else "unmatched",
                             "data, question or runway" if ok else ""))
-    conflicts = direction_conflicts(answer, tool_log)
+    conflicts = direction_conflicts(answer, tool_log, current)
     by = lambda s: [asdict(c) for c in claims if c.status == s]
     unmatched = by("unmatched")
     return {
@@ -376,7 +396,7 @@ def repair_request(check: dict) -> str:
         lines.append("These numbers or dates have no source in them:")
         lines += [f'  - {c["text"]}   in "...{c["context"]}..."' for c in check["unmatched"]]
     if check["direction_conflicts"]:
-        lines.append("The tools say the company is LOSING cash, but you wrote:")
+        lines.append("These statements contradict cash_direction or below_safety_threshold in the tool results:")
         lines += [f'  - "...{c}..."' for c in check["direction_conflicts"]]
     lines.append("For each one: call a tool that returns it, or correct it, or leave it out. "
                  "Then write the whole <answer>...</answer> again. Do not mention this check.")

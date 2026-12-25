@@ -1199,7 +1199,7 @@ function renderCheck(c) {
   for (const u of c.unmatched || [])
     lines.push(`<strong>Unverified: ${esc(u.text)}</strong> has no source in the data (“…${esc(u.context)}…”)`);
   for (const d of c.direction_conflicts || [])
-    lines.push(`<strong>Contradicts the data:</strong> the company is losing cash, but the answer says “…${esc(d)}…”`);
+    lines.push(`<strong>Contradicts the data:</strong> “…${esc(d)}…”`);
   for (const a of c.assumptions || [])
     lines.push(`<strong>Assumed by the model:</strong> ${esc(a.text)}`);
   const head = c.ok ? `✓ ${c.matched} of ${c.checked} figures traced to the data`

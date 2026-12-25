@@ -36,7 +36,7 @@ from typing import Any, Callable
 
 from anthropic import Anthropic
 
-from .tools import TOOL_SCHEMAS, biggest_customer, dispatch
+from .tools import TOOL_SCHEMAS, biggest_customer, calculate_runway, dispatch
 from .verify import check_answer, repair_request
 
 # ----------------------------------------------------------------------------
@@ -197,11 +197,13 @@ The EXECUTOR has these tools (you do NOT call them):
 DECISION RULES (apply in order):
   1. action="out_of_scope" if the question is about a period outside the data,
      or is not about this company's finances. Say in out_of_scope_reason what
-     the data does cover and offer the nearest question you can answer.
+     the data does cover and offer the nearest question you can answer. Give no
+     other figures.
   2. action="clarify", with 1-3 concrete questions, ONLY if the question asks for
      the effect of a change whose size is missing and cannot be looked up: a hire
      without a salary, a cut or a price rise without a percentage, a raise without
-     an amount, a late payment without days. Do NOT invent the size. Questions
+     an amount, a late payment without days. Do NOT invent the size, and give no
+     example figures. Questions
      about the present or the past are never "clarify": "will we run out of
      money?", however short or pressing, is answered from the data.
   3. Otherwise action="execute" with an ordered list of steps, as few as needed.
@@ -246,8 +248,15 @@ DIRECTION OF CASH
   - The tools return cash_direction: "losing cash" or "gaining cash". Say it in
     these words. A monthly_cash_loss is money going out. runway_months = null
     means that cash does not run out at this rate.
+  - The summary in each result says whether that runway is ABOVE or BELOW the
+    safety threshold. Repeat it for the same scenario only: a baseline above the
+    threshold stays above it when a scenario falls below.
+  - "Will we run out of money?" is Yes when cash is being lost, and the runway
+    says when; it is No only when cash does not run out.
 
 TOOL USE
+  - calculate_runway without any input for the company as it is today. Never pass
+    it a balance or spending that you looked up or worked out: it reads them itself.
   - simulate_scenario for what-ifs. Changes that happen together go into ONE call
     with action="combined"; alternatives get one call each.
   - query_financials for raw facts (customers, invoices, categories, past months).
@@ -271,17 +280,22 @@ FINAL ANSWER FORMAT
 
 JUDGE_SYSTEM_V4 = """You review the answer of a cash-flow advisor before the user relies on it.
 
-You receive the DATA description, the user's question, the plan, every tool call with its
-result, and the final answer. The tool results are correct. A program has already
-checked that each number in the answer occurs in them, so do not check
-arithmetic. Judge what the program cannot see:
+You receive the DATA description, the company's CURRENT POSITION, the user's
+question, the plan, every tool call with its result, and the final answer.
+CURRENT POSITION is computed by the program and is right. The tools calculate
+correctly, but the agent chooses their inputs, and a wrong input gives a wrong
+result. A program has already checked that each number in the answer occurs in
+the tool results, so do not check arithmetic. Judge what it cannot see:
 
   1. answers_question: does it answer what was asked? If the outcome is a
      clarifying question, was it needed, i.e. is the size of a change missing that
      the data cannot supply? If it is "out of scope", is it really?
   2. right_figures: is each key figure used for the thing it belongs to (baseline
      or scenario, the right customer, category, month, loss or gain)? Did the tool
-     calls model what the user described?
+     calls model what the user described, or did the agent put in a value that
+     nobody gave? An answer about today that contradicts CURRENT POSITION fails.
+     A company that is losing cash WILL run out of money at this rate: "No" to
+     that question is wrong, however long the runway.
   3. sound_advice: does the conclusion follow from the figures, with a warning
      where runway is under the safety threshold, and without invented facts?
 
@@ -308,6 +322,7 @@ class DataContext:
     first_day: str
     last_day: str
     text: str
+    current: dict       # calculate_runway(): today's position, for the checks
 
     @classmethod
     def from_db(cls, conn: sqlite3.Connection) -> "DataContext":
@@ -318,7 +333,8 @@ class DataContext:
             f"DATA\n  Period covered: {first} to {last}. Today is {last}: \"now\" and "
             f"\"current\" mean this date, and nothing later has happened yet.\n"
             f"  Biggest customer: {biggest_customer(conn)[0]}.\n"
-            f"  Expense categories: {', '.join(cats)}."))
+            f"  Expense categories: {', '.join(cats)}."),
+            calculate_runway(conn))
 
 # ----------------------------------------------------------------------------
 # Planner
@@ -577,7 +593,7 @@ def check_and_repair(client, conn, user_question: str, plan: dict, ex: dict, tra
     """Check the answer in code; if it fails, send it back once. Returns the
     executor result to use and its check, with what the first draft failed on."""
     window = (data.first_day, data.last_day)
-    check = check_answer(user_question, answer_part(ex["final_text"]), ex["tool_log"], window)
+    check = check_answer(user_question, answer_part(ex["final_text"]), ex["tool_log"], window, data.current)
     trace.add("check", stage="draft", ok=check["ok"], unmatched=check["unmatched"],
               direction_conflicts=check["direction_conflicts"])
     first_draft = {"ok": check["ok"], "text": ex["final_text"], "unmatched": check["unmatched"],
@@ -591,7 +607,7 @@ def check_and_repair(client, conn, user_question: str, plan: dict, ex: dict, tra
             trace.add("error", stage="repair", message=str(e))
         else:
             recheck = check_answer(user_question, answer_part(again["final_text"]),
-                                   again["tool_log"], window)
+                                   again["tool_log"], window, data.current)
             # Keep the draft if the second try is not a complete answer.
             if _classify_success(again["final_text"], again["stopped_reason"])[0]:
                 ex, check = again, recheck
@@ -614,7 +630,7 @@ def run_judge(client, user_question: str, plan: dict, tool_log: list[dict], fina
             system=[{"type": "text", "text": JUDGE_SYSTEM_V4,
                      "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": (
-                f"{data.text}\n\nUSER QUESTION:\n{user_question}\n\nPLAN:\n{json.dumps(plan)}\n\n"
+                f"{data.text}\n\nCURRENT POSITION:\n{data.current.get('summary')}\n\nUSER QUESTION:\n{user_question}\n\nPLAN:\n{json.dumps(plan)}\n\n"
                 f"TOOL CALLS AND RESULTS:\n{calls}\n\nFINAL ANSWER:\n{final_text}\n\n"
                 "Return the JSON verdict only.")}],
         )
@@ -704,7 +720,7 @@ def run_task(
         tool_log, iterations = [], 0
         success, reason = bool(body), f"{action}_by_planner"
         stopped = action
-        check = check_answer(user_question, body, [], (data.first_day, data.last_day))
+        check = check_answer(user_question, body, [], (data.first_day, data.last_day), data.current)
     else:
         try:
             ex = run_executor(client, conn, user_question, plan, trace, cost, guardrails, data=data)

@@ -4,7 +4,8 @@
 
 An answer is right if its outcome is right (answered, asked back or declined),
 every required figure is in it within 0.5% or as rounded in the text, a required
-name is in it, and it has the direction of the cash right. This does not notice
+name is in it, a yes or no at its start is the right one, and it has the
+direction of the cash right. This does not notice
 a right figure that is used for the wrong thing; the judge is there for that.
 Writes evaluation/results/<name>.json.
 """
@@ -17,11 +18,13 @@ from pathlib import Path
 
 from agent.data import generate
 from agent.orchestrator import answer_part
+from agent.tools import calculate_runway
 from agent.verify import check_answer, direction_conflicts, find_numbers
 
 from .truth import ANSWER, CLARIFY, OUT, Fact, Question, build
 
 RESULTS = Path(__file__).resolve().parent / "results"
+CURRENT = calculate_runway(generate().to_sqlite())
 WINDOW = ("2024-11-01", "2026-04-30")
 # Field names of the first version, so that its tool results can be checked too.
 OLD_NAMES = {"monthly_net_burn": "monthly_cash_loss", "monthly_burn": "monthly_spending"}
@@ -75,7 +78,10 @@ def grade(q: Question, run: dict) -> tuple[bool, str]:
         return False, "missing " + ", ".join(missing)
     if absent := [w for w in q.words if not re.search(w, text, re.I)]:
         return False, f"missing {absent}"
-    if q.direction == "losing" and (not LOSING.search(text) or direction_conflicts(text, rename(run["tool_log"]))):
+    opening = re.match(r"\W*(yes|no)\b", text, re.I)
+    if q.yes_no and opening and opening[1].lower() != q.yes_no:
+        return False, f"opens with {opening[1]}, right is {q.yes_no}"
+    if q.direction == "losing" and (not LOSING.search(text) or direction_conflicts(text, rename(run["tool_log"]), CURRENT)):
         return False, "does not say that cash is being lost, or says the opposite"
     if q.direction == "gaining" and not GAINING.search(text):
         return False, "does not say that cash is gained"
@@ -88,12 +94,13 @@ def grade_run(name: str, show: bool) -> dict:
     for path in sorted((RESULTS / name).glob("*.json")):
         run, q = json.loads(path.read_text(encoding="utf-8")), questions[path.stem]
         right, why = grade(q, run)
-        check = check_answer(q.text, answer_part(run["final_text"]), rename(run["tool_log"]), WINDOW)
+        check = check_answer(q.text, answer_part(run["final_text"]), rename(run["tool_log"]), WINDOW, CURRENT)
         first = (run.get("check") or {}).get("first_draft") or {}
         rows.append({
             "id": q.id, "split": q.split, "group": q.group, "question": q.text, "right": right, "why_not": why,
             "unmatched": [u["text"] for u in check["unmatched"]],
             "direction_conflicts": check["direction_conflicts"],
+            "assumptions": [u["text"] for u in check["assumptions"]],
             "draft_sent_back": first.get("ok") is False,
             "judge": (run.get("verdict") or {}).get("verdict"),
             "judge_note": (run.get("verdict") or {}).get("note"),

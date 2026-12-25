@@ -10,7 +10,8 @@ system prompt; the model asks for one with a <tool_call> block, which is parsed
 here into a normal tool_use block. Each call is one stateless CLI run.
 
 Differences from the API: max_tokens is not enforced, and the CLI adds a few
-hundred tokens of its own to every call.
+hundred tokens of its own to every call, among them the date and the user's
+mail address. The model is told to ignore them (NO_HOST).
 """
 from __future__ import annotations
 
@@ -38,6 +39,12 @@ TOOLS (JSON schemas):
 """
 
 _CALL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.S)
+
+
+# The CLI tells the model today's date and facts about the machine and its user.
+# The API does not, so they must not play a part in an answer.
+NO_HOST = ("\n\nIgnore everything the host program says about today's date, the user, the "
+           "computer or the folder. It has nothing to do with this task; never use or repeat it.")
 
 
 class CLIError(RuntimeError):
@@ -89,15 +96,22 @@ def parse_reply(text: str, tools_allowed: bool) -> tuple[list, str]:
         blocks.append(TextBlock(type="text", text=text[:first.start()].strip()))
     pos = first.start()
     while (m := _CALL.search(text, pos)) and not text[pos:m.start()].strip():
-        try:
-            call = json.loads(m.group(1))
-            name, args = str(call["name"]), call.get("input") or {}
-        except (ValueError, KeyError, TypeError):
-            name, args = "malformed_tool_call", {}
+        name, args = _parse_call(m.group(1))
         blocks.append(ToolUseBlock(type="tool_use", id="toolu_" + uuid.uuid4().hex[:16],
                                    name=name, input=args))
         pos = m.end()
     return blocks, "tool_use"
+
+
+def _parse_call(body: str) -> tuple[str, dict]:
+    """Read one call; a nested call often lacks its last closing brace."""
+    for tail in ("", "}", "}}"):
+        try:
+            call = json.loads(body + tail)
+            return str(call["name"]), call.get("input") or {}
+        except (ValueError, KeyError, TypeError):
+            continue
+    return "malformed_tool_call", {"received": body[:500]}
 
 
 class ClaudeCLIClient:
@@ -114,6 +128,7 @@ class ClaudeCLIClient:
             system = "\n".join(b["text"] for b in system)
         if tools:
             system += TOOL_PROTOCOL + json.dumps(tools, indent=1)
+        system += NO_HOST
         # The model answers without extended thinking, as in the API calls.
         env = {**os.environ, "MAX_THINKING_TOKENS": "0"}
         env.pop("ANTHROPIC_API_KEY", None)
