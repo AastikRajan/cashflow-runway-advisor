@@ -40,6 +40,12 @@ body {
   overflow: hidden;
 }
 
+.review { margin: 0 16px 10px; padding: 8px 12px; font-size: 12px; border-left: 3px solid; border-radius: 4px; }
+.review.pass    { border-color: var(--green); background: var(--green-dim); }
+.review.partial { border-color: var(--amber); background: var(--amber-dim); }
+.review.fail    { border-color: var(--red);   background: var(--red-dim); }
+.review-line { margin-top: 4px; color: var(--muted); }
+
 /* ── HEADER ──────────────────────────────────────────────────── */
 header {
   display: flex;
@@ -804,6 +810,7 @@ header {
 <script>
 // ── STATE ────────────────────────────────────────────────────────
 let busy = false;
+let pendingPill = null;
 
 // ── INIT: load baseline snapshot ────────────────────────────────
 (async () => {
@@ -858,9 +865,11 @@ function updateSidebar(d) {
     el('sb-cash').textContent = fmt_usd(d.cash_balance);
     el('sb-cash').className = 'stat-value';
   }
-  if (d.monthly_net_burn != null) {
-    el('sb-burn').textContent = fmt_usd(d.monthly_net_burn) + '/mo';
-    el('sb-burn').className = 'stat-value amber';
+  if (d.cash_direction != null) {
+    const gaining = d.cash_direction === 'gaining cash';
+    el('sb-burn').textContent = (gaining ? '+' : '−') +
+      fmt_usd(gaining ? d.monthly_cash_gain : d.monthly_cash_loss) + '/mo';
+    el('sb-burn').className = 'stat-value ' + (gaining ? 'green' : 'amber');
   }
   if (d.hire_140k_runway != null) {
     const v = Number(d.hire_140k_runway);
@@ -1183,6 +1192,30 @@ function renderAnswer(text) {
   return html;
 }
 
+// Result of the number check that the server does in code.
+function renderCheck(c) {
+  if (!c) return '';
+  const lines = [];
+  for (const u of c.unmatched || [])
+    lines.push(`<strong>Unverified: ${esc(u.text)}</strong> has no source in the data (“…${esc(u.context)}…”)`);
+  for (const d of c.direction_conflicts || [])
+    lines.push(`<strong>Contradicts the data:</strong> the company is losing cash, but the answer says “…${esc(d)}…”`);
+  for (const a of c.assumptions || [])
+    lines.push(`<strong>Assumed by the model:</strong> ${esc(a.text)}`);
+  const head = c.ok ? `✓ ${c.matched} of ${c.checked} figures traced to the data`
+                    : '⚠ Do not rely on these figures';
+  return `<div class="review ${c.ok ? 'pass' : 'fail'}">${head}` +
+    lines.map(l => `<div class="review-line">${l}</div>`).join('') + '</div>';
+}
+
+// Verdict of the judge agent.
+function renderJudge(v) {
+  const cls  = { PASS: 'pass', PARTIAL: 'partial', FAIL: 'fail' }[v.verdict] || 'partial';
+  const name = { PASS: 'passed', PARTIAL: 'partly right', FAIL: 'failed' }[v.verdict] || 'no verdict';
+  return `<div class="review ${cls}">Review by a second model: <strong>${name}</strong>
+    <div class="review-line">${esc(v.note || '')}</div></div>`;
+}
+
 function renderClarify(questions) {
   let qs = questions.map(q => `<div class="clarify-q">${esc(q)}</div>`).join('');
   return `<div class="clarify-card">
@@ -1221,7 +1254,7 @@ async function sendQuestion() {
   currentToolsBar = document.getElementById('tools-' + cardId);
 
   let thinking = card.querySelector('.thinking-bar');
-  let pendingPill = null;
+  pendingPill = null;
 
   try {
     const resp = await fetch('/api/chat', {
@@ -1276,22 +1309,24 @@ function handleEvent(ev, card, thinking, cardId) {
     }
 
     case 'tool_result': {
-      finishPill(pendingPill);
+      finishPill(pendingPill, ev.is_error);
       pendingPill = null;
-      // Extract runway from calculate_runway results to update header live
-      if (ev.tool_name === 'calculate_runway' && ev.result && ev.result.runway_months != null) {
-        updateRunwayUI(ev.result.runway_months, ev.result.below_safety_threshold);
-      }
       break;
     }
 
     case 'answer': {
       if (thinking) thinking.remove();
       finishPill(pendingPill);
-      card.insertAdjacentHTML('beforeend', renderAnswer(ev.text || ''));
+      card.insertAdjacentHTML('beforeend', renderAnswer(ev.text || '') + renderCheck(ev.check));
       scrollDown();
       // Refresh sidebar snapshot after a successful answer
       fetch('/api/status').then(r=>r.json()).then(updateSidebar).catch(()=>{});
+      break;
+    }
+
+    case 'judge': {
+      card.insertAdjacentHTML('beforeend', renderJudge(ev));
+      scrollDown();
       break;
     }
 

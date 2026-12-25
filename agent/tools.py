@@ -10,8 +10,6 @@ Design rules:
 from __future__ import annotations
 
 import sqlite3
-from dataclasses import dataclass
-from datetime import date, timedelta
 from typing import Any
 
 import pandas as pd
@@ -74,23 +72,53 @@ def query_financials(conn: sqlite3.Connection, sql: str, max_rows: int = 50) -> 
     return _ok(rows=rows, row_count=len(rows), truncated=truncated, columns=list(df.columns))
 
 # ----------- Tool 2: calculate_runway ---------------------------------------
+#
+# No field here is called "burn", and none carries its meaning in a plus or
+# minus sign. An earlier version returned `monthly_net_burn: 34073`, and the
+# model read the positive number as money coming in.
 
-@dataclass
-class RunwayResult:
-    cash_balance: float
-    monthly_burn: float
-    monthly_collections: float
-    monthly_net_burn: float
-    runway_months: float
-    runway_low: float       # pessimistic (burn + 1 std)
-    runway_high: float      # optimistic (burn - 1 std)
-    burn_stdev: float
-    burn_window_months: int
-    safety_threshold_months: float
-    below_safety_threshold: bool
+LOSING, GAINING, EVEN = "losing cash", "gaining cash", "break-even"
 
-    def to_dict(self) -> dict:
-        return self.__dict__
+def _direction(net_loss: float) -> str:
+    if net_loss > 0.005:
+        return LOSING
+    if net_loss < -0.005:
+        return GAINING
+    return EVEN
+
+def _months_until_empty(cash: float, net_loss: float,
+                        later_costs: list[tuple[float, float]] = ()) -> float | None:
+    """Months until cash reaches zero, or None if it never does.
+
+    later_costs: (start_month, extra monthly cost) pairs, e.g. a hire that
+    starts in three months. Costs are applied from the month they start.
+    """
+    if cash <= 0:
+        return 0.0
+    now = 0.0
+    for start, extra in sorted(later_costs):
+        span = max(0.0, start - now)
+        if net_loss > 0 and cash <= net_loss * span:
+            return now + cash / net_loss
+        cash -= net_loss * span
+        now += span
+        net_loss += extra
+    if _direction(net_loss) != LOSING:
+        return None
+    return now + cash / net_loss
+
+def _describe(cash: float, spending: float, collections: float,
+              net_loss: float, runway: float | None) -> str:
+    flow = f"spends ${spending:,.0f} and collects ${collections:,.0f} per month"
+    direction = _direction(net_loss)
+    if direction == LOSING:
+        tail = ("Cash is already used up." if runway == 0 else
+                f"Cash of ${cash:,.0f} lasts {runway:.2f} months.")
+        return f"The company is LOSING ${net_loss:,.0f} of cash per month ({flow}). {tail}"
+    if direction == GAINING:
+        return (f"The company is GAINING ${-net_loss:,.0f} of cash per month ({flow}). "
+                "Cash does not run out at this rate, so there is no runway figure.")
+    return f"The company breaks even ({flow}). Cash does not run out at this rate."
 
 def calculate_runway(
     conn: sqlite3.Connection,
@@ -100,19 +128,22 @@ def calculate_runway(
     burn_window_months: int = 3,
     safety_threshold_months: float = 6.0,
 ) -> dict:
-    """Compute runway off a rolling burn window, with sensitivity bounds.
+    """Compute runway off a rolling window, with sensitivity bounds.
 
     Conventions:
-      monthly_burn       = average gross expenses over the trailing window
-      monthly_collections= average collections over the same window
-      monthly_net_burn   = monthly_burn - monthly_collections
-      runway_months      = cash / monthly_net_burn   (clipped at 0/inf)
+      monthly_spending    = average gross expenses over the trailing window
+      monthly_collections = average collections over the same window
+      cash_direction      = "losing cash" | "gaining cash" | "break-even"
+      monthly_cash_loss   = spending - collections if losing, else 0
+      monthly_cash_gain   = collections - spending if gaining, else 0
+      runway_months       = cash / monthly_cash_loss; null when not losing cash
 
     scenario_deltas may include any of:
       cash_delta              -> add to cash_balance
-      monthly_expense_delta   -> add to monthly_burn (e.g. +11_667 for $140k hire)
+      monthly_expense_delta   -> add to spending (e.g. +11_667 for $140k hire)
       monthly_collection_delta-> add to monthly_collections
-      ar_delay_days           -> defer N days of collections (haircut)
+      ar_delay_days           -> defer N days of all collections (one-time cash hit)
+      later_expenses          -> [{"start_month": 3, "monthly": 11667}, ...]
     """
     try:
         snap = pd.read_sql_query(
@@ -128,21 +159,18 @@ def calculate_runway(
         cash_balance = float(snap.iloc[0]["cash_balance"])
 
     window = snap.head(max(1, burn_window_months))
-    window_collections = window["collections_in_month"].astype(float)
     window_expenses = window["expenses_in_month"].astype(float)
-
-    avg_collections = float(window_collections.mean())
-    if monthly_burn is None:
-        monthly_burn = float(window_expenses.mean())
-    burn_stdev = float(window_expenses.std(ddof=0)) if len(window_expenses) > 1 else 0.0
+    collections = float(window["collections_in_month"].astype(float).mean())
+    spending = float(window_expenses.mean()) if monthly_burn is None else float(monthly_burn)
+    stdev = float(window_expenses.std(ddof=0)) if len(window_expenses) > 1 else 0.0
 
     deltas = scenario_deltas or {}
     if not isinstance(deltas, dict):
         return _err("scenario_deltas must be an object")
 
     cash_balance += float(deltas.get("cash_delta", 0) or 0)
-    monthly_burn += float(deltas.get("monthly_expense_delta", 0) or 0)
-    avg_collections += float(deltas.get("monthly_collection_delta", 0) or 0)
+    spending += float(deltas.get("monthly_expense_delta", 0) or 0)
+    collections += float(deltas.get("monthly_collection_delta", 0) or 0)
 
     ar_delay = float(deltas.get("ar_delay_days", 0) or 0)
     if ar_delay > 0:
@@ -150,113 +178,96 @@ def calculate_runway(
         # pay, but the cash arrives ar_delay days later. Model as a one-time
         # hit to opening cash equal to ar_delay/30 months of collections.
         # Average go-forward collections are unchanged.
-        deferred_cash = avg_collections * (ar_delay / 30.0)
-        cash_balance -= deferred_cash
+        cash_balance -= collections * (ar_delay / 30.0)
 
-    net_burn = monthly_burn - avg_collections
+    later = [(float(x["start_month"]), float(x["monthly"]))
+             for x in deltas.get("later_expenses") or []]
+    net_now = spending - collections
+    runway = _months_until_empty(cash_balance, net_now, later)
+    low = _months_until_empty(cash_balance, net_now + stdev, later)
+    high = _months_until_empty(cash_balance, net_now - stdev, later)
 
-    def _runway(net):
-        if net <= 0:
-            return float("inf")
-        return cash_balance / net
+    # Figures below describe the steady state, once every later cost has begun.
+    spending += sum(extra for _, extra in later)
+    net_loss = spending - collections
 
-    runway = _runway(net_burn)
-    runway_low = _runway(net_burn + burn_stdev)
-    runway_high = _runway(max(0.01, net_burn - burn_stdev))
+    def _r(x):
+        return None if x is None else round(x, 2)
 
-    res = RunwayResult(
-        cash_balance=round(cash_balance, 2),
-        monthly_burn=round(monthly_burn, 2),
-        monthly_collections=round(avg_collections, 2),
-        monthly_net_burn=round(net_burn, 2),
-        runway_months=round(runway, 2) if runway != float("inf") else None,
-        runway_low=round(runway_low, 2) if runway_low != float("inf") else None,
-        runway_high=round(runway_high, 2) if runway_high != float("inf") else None,
-        burn_stdev=round(burn_stdev, 2),
+    return _ok(
+        as_of=str(snap.iloc[0]["snapshot_date"]),
+        summary=_describe(cash_balance, spending, collections, net_loss, runway),
+        cash_direction=_direction(net_loss),
+        cash_balance=_r(cash_balance),
+        monthly_spending=_r(spending),
+        monthly_collections=_r(collections),
+        monthly_cash_loss=_r(max(0.0, net_loss)),
+        monthly_cash_gain=_r(max(0.0, -net_loss)),
+        runway_months=_r(runway),
+        runway_low=_r(low),      # pessimistic: spending one std higher
+        runway_high=_r(high),    # optimistic: spending one std lower
+        spending_stdev=_r(stdev),
         burn_window_months=burn_window_months,
         safety_threshold_months=safety_threshold_months,
-        below_safety_threshold=(runway < safety_threshold_months),
+        below_safety_threshold=runway is not None and runway < safety_threshold_months,
     )
-    return _ok(**res.to_dict())
 
 # ----------- Tool 3: simulate_scenario --------------------------------------
 
 KNOWN_ACTIONS = {
-    "hire":            "Add headcount; params: salary_annual, start_month_offset (default 0)",
-    "delay_hire":      "Postpone a hire; params: salary_annual, delay_months",
+    "hire":            "Add headcount; params: salary_annual, count (default 1), start_month_offset (default 0)",
+    "delay_hire":      "Postpone a hire; params: salary_annual, delay_months, count (default 1)",
     "cut_spend":       "Cut a recurring category by %; params: category, pct",
-    "ar_delay":        "Major customer pays late; params: days, customer_share (0-1)",
+    "ar_delay":        "A customer pays late; params: days, customer_share (0-1, default: the biggest customer's real share)",
     "price_increase":  "Raise prices; params: pct (applies to monthly collections)",
     "raise_capital":   "One-time injection; params: amount",
+    "combined":        "Several of the above at once; params: actions = [{action, params}, ...]",
 }
 
-def simulate_scenario(
-    conn: sqlite3.Connection,
-    action: str,
-    params: dict | None = None,
-    timeframe_months: int = 12,
-) -> dict:
-    """Compare a baseline runway vs an action-modified runway.
+def biggest_customer(conn: sqlite3.Connection) -> tuple[str, float]:
+    """Name of the biggest customer and its share of everything invoiced."""
+    name, share = conn.execute(
+        "SELECT customer_name, SUM(amount) / (SELECT SUM(amount) FROM invoices) "
+        "FROM invoices GROUP BY customer_name ORDER BY 2 DESC LIMIT 1").fetchone()
+    return name, float(share)
 
-    Returns a structured comparison so the agent can interpret the trade-off
-    instead of guessing at numbers itself.
-    """
-    if action not in KNOWN_ACTIONS:
-        return _err(
-            f"unknown action '{action}'",
-            known_actions=KNOWN_ACTIONS,
-        )
-    params = params or {}
-    deltas: dict[str, float] = {}
-    description = ""
+def _effects(conn: sqlite3.Connection, action: str, params: dict) -> dict:
+    """Translate one named action into scenario_deltas, or an error envelope."""
     growth_risk: dict = {}
 
-    if action == "hire":
-        salary = float(params.get("salary_annual", 0))
-        if salary <= 0:
-            return _err("hire requires salary_annual > 0")
-        monthly = salary / 12
-        deltas["monthly_expense_delta"] = monthly
-        description = f"Hire at ${salary:,.0f}/yr (+${monthly:,.0f}/month burn)"
-
-    elif action == "delay_hire":
-        salary = float(params.get("salary_annual", 0))
-        delay = int(params.get("delay_months", 3))
-        if salary <= 0 or delay <= 0:
-            return _err("delay_hire requires salary_annual > 0 and delay_months > 0")
-        # Average monthly impact over the timeframe is reduced
-        months_active = max(0, timeframe_months - delay)
-        avg_monthly = (salary / 12) * (months_active / timeframe_months)
-        deltas["monthly_expense_delta"] = avg_monthly
-        description = (
-            f"Delay hire {delay} months; avg incremental burn over {timeframe_months}mo = "
-            f"${avg_monthly:,.0f}/month"
-        )
+    if action in ("hire", "delay_hire"):
+        salary = float(params.get("salary_annual") or 0)
+        count = int(params.get("count") or 1)
+        start = float(params.get("delay_months" if action == "delay_hire"
+                                 else "start_month_offset") or 0)
+        if salary <= 0 or count <= 0:
+            return _err(f"{action} requires salary_annual > 0")
+        if start < 0 or (action == "delay_hire" and start == 0):
+            return _err("delay_hire requires delay_months > 0")
+        monthly = salary * count / 12
+        who = f"{count} hires at ${salary:,.0f}/yr each" if count > 1 else f"Hire at ${salary:,.0f}/yr"
+        when = f", starting in {start:g} months" if start else ""
+        description = f"{who} (+${monthly:,.0f}/month spending){when}"
+        deltas = ({"later_expenses": [{"start_month": start, "monthly": monthly}]} if start
+                  else {"monthly_expense_delta": monthly})
 
     elif action == "cut_spend":
-        # Need to look up current avg category spend to compute the cut value.
-        category = str(params.get("category", "")).lower()
-        pct = float(params.get("pct", 0))
-        if not category or pct <= 0:
-            return _err("cut_spend requires category and pct > 0")
+        category = str(params.get("category") or "").lower()
+        pct = float(params.get("pct") or 0)
+        if not category or not 0 < pct <= 100:
+            return _err("cut_spend requires category and 0 < pct <= 100")
         df = pd.read_sql_query(
             "SELECT category, AVG(amount) AS avg_amt "
-            "FROM expenses WHERE is_recurring = 1 GROUP BY category",
-            conn,
-        )
+            "FROM expenses WHERE is_recurring = 1 GROUP BY category", conn)
         match = df[df["category"].str.lower() == category]
         if match.empty:
-            return _err(
-                f"category '{category}' not found in recurring expenses",
-                available=df["category"].tolist(),
-            )
+            return _err(f"category '{category}' not found in recurring expenses",
+                        available=df["category"].tolist())
         cur_monthly = float(match.iloc[0]["avg_amt"])
         savings = cur_monthly * (pct / 100.0)
-        deltas["monthly_expense_delta"] = -savings
-        description = (
-            f"Cut {category} by {pct:.0f}% (~${savings:,.0f}/month savings, "
-            f"baseline ${cur_monthly:,.0f}/month)"
-        )
+        deltas = {"monthly_expense_delta": -savings}
+        description = (f"Cut {category} by {pct:g}% (~${savings:,.0f}/month savings, "
+                       f"baseline ${cur_monthly:,.0f}/month)")
         if category == "marketing":
             risk_pct = round((savings / 1_000) * 0.5, 1)
             growth_risk = {
@@ -264,89 +275,126 @@ def simulate_scenario(
                 "pipeline_recovery_months": 3,
                 "note": (
                     f"Cutting ${savings:,.0f}/mo from marketing is estimated to"
-                    f" reduce MoM revenue growth by ~{risk_pct} pp for ~3 months"
-                    f" (rule: $1k/mo cut ≈ 0.5 pp growth drag; ROI lag ≈ 3 months)."
+                    f" reduce MoM revenue growth by ~{risk_pct} pp for ~3 months."
+                    " This is a rule of thumb built into the tool ($1k/mo cut = 0.5 pp"
+                    " growth drag), not something measured in this company's data."
                 ),
             }
 
     elif action == "ar_delay":
-        days = float(params.get("days", 30))
-        share = float(params.get("customer_share", 0.4))  # MegaCorp is ~40%
+        days = float(params.get("days") or 0)
+        name, real_share = biggest_customer(conn)
+        given = params.get("customer_share")
+        share = real_share if given is None else float(given)
         if days <= 0 or not (0 < share <= 1):
             return _err("ar_delay requires days > 0 and 0 < customer_share <= 1")
-        deltas["ar_delay_days"] = days * share
-        description = f"AR delay: {days:.0f} extra days on {share*100:.0f}% of revenue"
+        deltas = {"ar_delay_days": days * share}
+        whose = f"{name}, " if given is None else ""
+        description = f"{whose}{share*100:.1f}% of revenue, pays {days:g} days later (one-time cash hit)"
 
     elif action == "price_increase":
-        pct = float(params.get("pct", 0))
+        pct = float(params.get("pct") or 0)
         if pct <= 0:
             return _err("price_increase requires pct > 0")
-        # Apply to current avg collections - need baseline first
         baseline = calculate_runway(conn)
-        if baseline.get("status") != "ok":
+        if baseline["status"] != "ok":
             return baseline
         uplift = baseline["monthly_collections"] * (pct / 100.0)
-        deltas["monthly_collection_delta"] = uplift
-        description = f"Price increase {pct:.0f}% (+${uplift:,.0f}/month collections)"
+        deltas = {"monthly_collection_delta": uplift}
+        description = f"Price increase {pct:g}% (+${uplift:,.0f}/month collections)"
 
     elif action == "raise_capital":
-        amount = float(params.get("amount", 0))
+        amount = float(params.get("amount") or 0)
         if amount <= 0:
             return _err("raise_capital requires amount > 0")
-        deltas["cash_delta"] = amount
+        deltas = {"cash_delta": amount}
         description = f"Raise ${amount:,.0f} (one-time cash injection)"
 
+    elif action == "combined":
+        parts = params.get("actions")
+        if not isinstance(parts, list) or len(parts) < 2:
+            return _err("combined requires params.actions, a list of at least two {action, params}")
+        deltas, descriptions = {}, []
+        for part in parts:
+            if not isinstance(part, dict) or part.get("action") in (None, "combined"):
+                return _err("each item of actions must be {action, params}")
+            one = _effects(conn, part["action"], part.get("params") or {})
+            if one["status"] != "ok":
+                return one
+            for key, value in one["deltas"].items():     # numbers add up, lists join
+                deltas[key] = deltas[key] + value if key in deltas else value
+            descriptions.append(one["description"])
+            growth_risk = one["growth_risk"] or growth_risk
+        description = " AND ".join(descriptions)
+
+    else:
+        return _err(f"unknown action '{action}'", known_actions=KNOWN_ACTIONS)
+
+    return _ok(deltas=deltas, description=description, growth_risk=growth_risk)
+
+def simulate_scenario(
+    conn: sqlite3.Connection,
+    action: str,
+    params: dict | None = None,
+    timeframe_months: int = 12,
+) -> dict:
+    """Compare the baseline runway with the runway after one or more actions.
+
+    Returns a structured comparison so the agent can interpret the trade-off
+    instead of guessing at numbers itself. timeframe_months is accepted for
+    older callers and no longer changes the result.
+    """
+    params = params or {}
+    effect = _effects(conn, action, params)
+    if effect["status"] != "ok":
+        return effect
     baseline = calculate_runway(conn)
-    if baseline.get("status") != "ok":
+    if baseline["status"] != "ok":
         return baseline
-    scenario = calculate_runway(conn, scenario_deltas=deltas)
-    if scenario.get("status") != "ok":
+    scenario = calculate_runway(conn, scenario_deltas=effect["deltas"])
+    if scenario["status"] != "ok":
         return scenario
 
-    def _diff(key):
-        b, s = baseline.get(key), scenario.get(key)
-        if b is None or s is None:
-            return None
-        return round(s - b, 2)
+    shown = ("summary", "cash_direction", "runway_months", "monthly_cash_loss",
+             "monthly_cash_gain", "cash_balance", "below_safety_threshold")
+    b, s = baseline["runway_months"], scenario["runway_months"]
+    change = None if b is None or s is None else round(s - b, 2)
+    result = dict(
+        action=action,
+        description=effect["description"],
+        params=params,
+        baseline={k: baseline[k] for k in shown},
+        scenario={k: scenario[k] for k in shown},
+        runway_change_months=change,
+        change_in_words=_change_in_words(change, scenario),
+        safety_threshold_months=baseline["safety_threshold_months"],
+        verdict=_verdict(baseline, scenario),
+        growth_risk=effect["growth_risk"],
+    )
+    if action == "delay_hire":
+        now = simulate_scenario(conn, "hire", {k: v for k, v in params.items() if k != "delay_months"})
+        result["runway_months_if_hired_now"] = now["scenario"]["runway_months"]
+    return _ok(**result)
 
-    comparison = {
-        "action": action,
-        "description": description,
-        "params": params,
-        "deltas_applied": deltas,
-        "baseline": {
-            "runway_months": baseline["runway_months"],
-            "monthly_net_burn": baseline["monthly_net_burn"],
-            "cash_balance": baseline["cash_balance"],
-        },
-        "scenario": {
-            "runway_months": scenario["runway_months"],
-            "monthly_net_burn": scenario["monthly_net_burn"],
-            "cash_balance": scenario["cash_balance"],
-            "below_safety_threshold": scenario["below_safety_threshold"],
-        },
-        "delta": {
-            "runway_months": _diff("runway_months"),
-            "monthly_net_burn": _diff("monthly_net_burn"),
-        },
-        "verdict": _verdict(baseline, scenario),
-        "growth_risk": growth_risk,
-    }
-    return _ok(**comparison)
+def _change_in_words(change: float | None, scenario: dict) -> str:
+    if change is None:
+        return ("cash no longer runs out" if scenario["runway_months"] is None
+                else f"cash now runs out, after {scenario['runway_months']} months")
+    if change == 0:
+        return "runway does not change"
+    return f"runway gets {abs(change):.2f} months {'longer' if change > 0 else 'shorter'}"
 
 def _verdict(baseline: dict, scenario: dict) -> str:
-    b = baseline.get("runway_months")
-    s = scenario.get("runway_months")
-    safety = baseline.get("safety_threshold_months", 6)
-    if b is None or s is None:
-        return "indeterminate"
-    if scenario.get("below_safety_threshold") and not baseline.get("below_safety_threshold"):
+    b, s = baseline["runway_months"], scenario["runway_months"]
+    if s is None:
+        return "cash_does_not_run_out"
+    if scenario["below_safety_threshold"] and not baseline["below_safety_threshold"]:
         return "warning_breaches_safety_threshold"
-    if s >= b:
+    if b is not None and s >= b:
         return "improves_or_neutral"
-    if s >= safety:
-        return "acceptable_but_shorter_runway"
-    return "warning_below_safety_threshold"
+    if scenario["below_safety_threshold"]:
+        return "warning_below_safety_threshold"
+    return "acceptable_but_shorter_runway"
 
 # ----------- Anthropic tool schemas (single source of truth) -----------------
 
@@ -357,8 +405,13 @@ TOOL_SCHEMAS = [
             "Run a read-only SQL SELECT against the in-memory accounting database. "
             "Tables: invoices, expenses, cash_snapshots, customers. "
             "Use this when you need raw numbers, lists, or aggregates. "
-            "Only one SELECT (or WITH...SELECT) statement at a time. "
-            "Always quote table/column names exactly as listed."
+            "invoices(invoice_id, customer_id, customer_name, amount, issue_date, "
+            "due_date, paid_date, status: 'paid' | 'open' = not yet due | 'late' = past due and unpaid). "
+            "expenses(expense_id, date, category, amount, description, is_recurring). "
+            "cash_snapshots(snapshot_date = month end, cash_balance, collections_in_month, expenses_in_month). "
+            "customers(customer_id, name, tier, monthly_arr = invoiced per month, avg_payment_days_late, lateness_jitter). "
+            "Dates are text, YYYY-MM-DD. Do sums, averages and shares in the SQL, not in your head. "
+            "Only one SELECT (or WITH...SELECT) statement at a time."
         ),
         "input_schema": {
             "type": "object",
@@ -377,7 +430,8 @@ TOOL_SCHEMAS = [
             "Deterministically compute cash runway in months from the latest "
             "cash snapshot and a rolling 3-month burn window. Optionally apply "
             "scenario_deltas to model what-ifs WITHOUT calling simulate_scenario. "
-            "Returns runway_months plus low/high sensitivity bounds. "
+            "Returns cash_direction ('losing cash' or 'gaining cash'), the monthly loss "
+            "or gain, runway_months (null if cash does not run out) and low/high bounds. "
             "Prefer simulate_scenario for named actions like hire/cut_spend; use this "
             "tool when you want raw numeric control."
         ),
@@ -385,7 +439,7 @@ TOOL_SCHEMAS = [
             "type": "object",
             "properties": {
                 "cash_balance": {"type": "number", "description": "Override cash; default = latest snapshot."},
-                "monthly_burn": {"type": "number", "description": "Override burn; default = trailing-window average."},
+                "monthly_burn": {"type": "number", "description": "Override gross monthly spending; default = trailing-window average."},
                 "scenario_deltas": {
                     "type": "object",
                     "description": (
@@ -402,8 +456,10 @@ TOOL_SCHEMAS = [
         "name": "simulate_scenario",
         "description": (
             "Compare the baseline runway against a named action. Returns a "
-            "structured comparison (baseline vs scenario vs delta vs verdict). "
-            "Use this for hire/delay_hire/cut_spend/ar_delay/price_increase/raise_capital."
+            "structured comparison (baseline, scenario, change in words, verdict). "
+            "Use this for hire/delay_hire/cut_spend/ar_delay/price_increase/raise_capital, "
+            "and action='combined' when several of them happen together: never add up "
+            "separate results yourself."
         ),
         "input_schema": {
             "type": "object",
@@ -417,14 +473,15 @@ TOOL_SCHEMAS = [
                     "type": "object",
                     "description": (
                         "Action-specific parameters. "
-                        "hire/delay_hire: salary_annual, delay_months. "
+                        "hire: salary_annual, count, start_month_offset. "
+                        "delay_hire: salary_annual, delay_months, count. "
                         "cut_spend: category, pct. "
-                        "ar_delay: days, customer_share. "
+                        "ar_delay: days, customer_share (0-1; leave out to use the biggest customer's real share). "
                         "price_increase: pct. "
-                        "raise_capital: amount."
+                        "raise_capital: amount. "
+                        "combined: actions = [{\"action\": ..., \"params\": {...}}, ...]."
                     ),
                 },
-                "timeframe_months": {"type": "integer", "description": "Default 12."},
             },
             "required": ["action"],
         },

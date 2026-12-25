@@ -1,6 +1,8 @@
-from __future__ import annotations
-from .tools import TOOL_SCHEMAS, dispatch
-"""Multi-agent orchestrator: Planner (Sonnet) -> Executor (Haiku) -> Answer.
+"""Multi-agent orchestrator:
+Planner (Sonnet) -> Executor (Haiku) -> number check (code) -> Judge (Sonnet).
+
+run_task() is the whole run. The web app and the evaluation both call it, so
+what is measured is what the user gets.
 
 Track B / Claude Agent SDK style: we manually drive the tool_use loop instead
 of using a framework. The loop is deterministic and bounded.
@@ -12,17 +14,19 @@ Guardrails (hard kill switches):
 
 Telemetry:
   - Every step (planner thought, tool call, tool result, model message, error)
-    is appended to a Trace with monotonic timestamps. Persisted as JSON for
-    the Judge agent and the FinOps report.
+    is appended to a Trace with monotonic timestamps. The app
+    streams them; the evaluation saves them.
 
 FinOps:
   - CostTracker estimates $ from input/output token counts using a per-model
     pricing table. Numbers are estimates; the user can swap in real list
     prices in PRICES.
 """
-
+from __future__ import annotations
 
 import json
+import os
+import re
 import sqlite3
 import threading
 import time
@@ -31,6 +35,9 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from anthropic import Anthropic
+
+from .tools import TOOL_SCHEMAS, biggest_customer, dispatch
+from .verify import check_answer, repair_request
 
 # ----------------------------------------------------------------------------
 # Pricing (USD per 1M tokens) -- swap with current list prices as needed.
@@ -134,8 +141,19 @@ class Guardrails:
     tool_timeout_s: float = 10.0
     max_wall_seconds: float = 60.0
 
+# What the web app and the evaluation use. The defaults above are the notebook's.
+APP_GUARDRAILS = Guardrails(max_iterations=14, max_total_tokens=180_000,
+                            max_wall_seconds=180.0, tool_timeout_s=15.0)
+
 class GuardrailBreach(Exception):
     pass
+
+def make_client():
+    """The Anthropic API client, or `claude -p` when CASHFLOW_BACKEND=cli."""
+    if os.environ.get("CASHFLOW_BACKEND", "api").lower() == "cli":
+        from .cli_client import ClaudeCLIClient
+        return ClaudeCLIClient()
+    return Anthropic()
 
 def _run_with_timeout(fn: Callable, timeout: float):
     """Run fn() with a wall-clock timeout. Returns (result, error)."""
@@ -158,53 +176,56 @@ def _run_with_timeout(fn: Callable, timeout: float):
 # Prompt registry (Prompt Version Control)
 # ----------------------------------------------------------------------------
 
-# v3 = current. v1, v2 kept in PVC_HISTORY (see notebook) for documentation.
-PLANNER_SYSTEM_V3 = """You are the PLANNER agent of a Cash Flow Runway Advisor.
+# v4 = current. v1 to v3 are documented in the notebook.
+PLANNER_SYSTEM_V4 = """You are the PLANNER agent of a Cash Flow Runway Advisor.
 
 Your job is NOT to answer the user. Your job is to produce a short, structured
 plan that the EXECUTOR agent will follow.
 
-You have access to (but DO NOT call) these tools:
+The database already holds the company's invoices, expenses, month-end cash and
+customers (see DATA below). Never ask the user for something that is in it, such
+as the cash balance, spending, collections or who the biggest customer is.
+
+The EXECUTOR has these tools (you do NOT call them):
   - query_financials(sql): read-only SQL on invoices, expenses, cash_snapshots, customers
-  - calculate_runway(...): deterministic runway math with sensitivity bounds
-  - simulate_scenario(action, params, timeframe_months): named what-if comparisons
-    actions: hire, delay_hire, cut_spend, ar_delay, price_increase, raise_capital
+  - calculate_runway(...): current runway, monthly cash loss or gain, low/high bounds
+  - simulate_scenario(action, params): one what-if against the baseline.
+    actions: hire (salary_annual, count, start_month_offset), delay_hire,
+    cut_spend (category, pct), ar_delay (days), price_increase (pct),
+    raise_capital (amount), combined (several of these at once)
 
 DECISION RULES (apply in order):
-  1. If the user's question is ambiguous on a value that materially changes
-     the answer (e.g. unspecified salary, unspecified delay days, unspecified
-     timeframe), produce a plan with action="clarify" listing 1-3 concrete
-     questions. Do NOT invent numbers.
-  2. If the question asks about a date range outside the dataset, produce a
-     plan with action="out_of_scope" and explain.
-  3. Otherwise produce action="execute" with an ordered list of steps.
-     Each step references one of the tools above and a brief intent.
-  4. Always include a final synthesis step where the executor compares results
-     and writes a recommendation with explicit risk disclosure.
-  5. If the question is conditional ("if X happens..." / "what if X?") and X is
-     a tool-measurable variable (AR delay, headcount, price change), plan BOTH
-     the conditional scenario AND the no-action baseline. Populate
-     scenarios_to_compare accordingly. Never answer a conditional with a single
-     scenario — the comparison is the answer.
+  1. action="out_of_scope" if the question is about a period outside the data,
+     or is not about this company's finances. Say in out_of_scope_reason what
+     the data does cover and offer the nearest question you can answer.
+  2. action="clarify", with 1-3 concrete questions, ONLY if the question asks for
+     the effect of a change whose size is missing and cannot be looked up: a hire
+     without a salary, a cut or a price rise without a percentage, a raise without
+     an amount, a late payment without days. Do NOT invent the size. Questions
+     about the present or the past are never "clarify": "will we run out of
+     money?", however short or pressing, is answered from the data.
+  3. Otherwise action="execute" with an ordered list of steps, as few as needed.
+     If the user states a figure that the database can check, plan to check it.
+  4. For a what-if, compare the scenario with the baseline (simulate_scenario
+     returns both). If several changes happen together, use ONE "combined" step.
+     If the user compares alternatives, use one step for each alternative.
+  5. End with a synthesis step.
 
 OUTPUT FORMAT (valid JSON, no prose outside the JSON):
 {
   "action": "execute" | "clarify" | "out_of_scope",
   "rationale": "<1-2 sentences on why this plan>",
-  "clarifying_questions": ["..."]   // only if action=clarify
-  "out_of_scope_reason": "..."       // only if action=out_of_scope
-  "steps": [                          // only if action=execute
-    {"tool": "query_financials", "intent": "..."},
-    {"tool": "calculate_runway",  "intent": "..."},
+  "clarifying_questions": ["..."],   // only if action=clarify
+  "out_of_scope_reason": "...",      // only if action=out_of_scope
+  "steps": [                         // only if action=execute
     {"tool": "simulate_scenario", "intent": "...", "action_hint": "hire"},
-    ...
     {"tool": "synthesize", "intent": "compare results, flag risks, recommend"}
   ],
-  "scenarios_to_compare": ["baseline", "hire_q2", "ar_delay_45d"]   // optional
+  "scenarios_to_compare": ["baseline", "hire"]   // optional
 }
 """.strip()
 
-EXECUTOR_SYSTEM_V3 = """You are the EXECUTOR agent of a Cash Flow Runway Advisor.
+EXECUTOR_SYSTEM_V4 = """You are the EXECUTOR agent of a Cash Flow Runway Advisor.
 
 You will receive:
   (1) the user's original question
@@ -212,89 +233,92 @@ You will receive:
 
 You execute the plan by calling the provided tools. Follow these rules:
 
-NUMERIC INTEGRITY
-  - NEVER compute a runway figure yourself. Always derive numeric claims from
-    tool output. If you state a number that isn't in a tool result, you have
-    failed.
-  - All currency is USD. Round to whole dollars in prose; keep cents in tools.
+NUMBERS
+  - A program compares every number and date in your answer with the tool results
+    and sends the answer back if one has no source there. So take each figure from
+    a tool result. Do not estimate, and do not do arithmetic in your head: let the
+    SQL or a tool do it.
+  - All currency is USD. Round money to whole dollars; give runway to two decimals.
+  - Do not add outside benchmarks, targets, deadlines or cash-out dates of your own.
+  - The planner's text is not a source.
+
+DIRECTION OF CASH
+  - The tools return cash_direction: "losing cash" or "gaining cash". Say it in
+    these words. A monthly_cash_loss is money going out. runway_months = null
+    means that cash does not run out at this rate.
 
 TOOL USE
-  - Prefer simulate_scenario for named what-ifs (hire, cut_spend, ar_delay).
-  - Use calculate_runway when you need a custom delta combination.
-  - Use query_financials when you need raw rows (top customers, AR aging).
-  - If a tool returns status="error", read the error and either retry with
-    fixed inputs or report the gap to the user. Do not fabricate a result.
-
-REASONING TRANSPARENCY (ReAct style)
-  - Before each tool call, state in one sentence what you expect the result
-    to show and why. After the tool returns, state in one sentence what you
-    actually observed and what you'll do next.
+  - simulate_scenario for what-ifs. Changes that happen together go into ONE call
+    with action="combined"; alternatives get one call each.
+  - query_financials for raw facts (customers, invoices, categories, past months).
+  - If a tool returns status="error", fix the input and retry, or report the gap.
+  - If the user states a figure that the tools contradict, say so and use the
+    figure from the tools.
+  - Keep any text before a tool call to one short sentence.
 
 FINAL ANSWER FORMAT
   - Wrap the final answer in <answer>...</answer> tags. Inside:
-      * One-sentence direct answer to the user's question.
-      * A "Numbers" block with each runway figure cited from a tool.
-      * A "Trade-offs" block comparing scenarios (if multiple).
-      * A "Risks" block listing at least one of: AR concentration risk,
-        burn variance, one-time vs recurring effects, data freshness.
-      * A "Recommendation" block: 1-3 sentences. If runway is below the
-        6-month safety threshold, the recommendation MUST explicitly flag it.
-  - If the planner returned action="clarify", do NOT call tools. Output the
-    clarifying questions verbatim wrapped in <clarify>...</clarify>.
-  - If action="out_of_scope", explain inside <out_of_scope>...</out_of_scope>.
-
-CONSERVATIVE BIAS
-  - You are advising on irreversible decisions. When in doubt, surface
-    uncertainty rather than smoothing over it.
+      * One or two sentences that answer the question directly, with the key
+        figure. Keep this even if the user demands only yes or no.
+      * A "Numbers" block, one "Label: value" per line, naming what each figure
+        belongs to (baseline or which scenario).
+      * A "Trade-offs" block, only if scenarios are compared.
+      * A "Risks" block with one or two risks that the tool results support.
+      * A "Recommendation" block: 1-3 sentences. If a runway you report is below
+        the 6-month safety threshold, say so explicitly.
+  - For a plain lookup, the direct sentence and "Numbers" are enough.
 """.strip()
 
-JUDGE_SYSTEM_V3 = """You are a senior FP&A analyst grading a junior financial analyst agent.
+JUDGE_SYSTEM_V4 = """You review the answer of a cash-flow advisor before the user relies on it.
 
-You will receive:
-  - The user's original question
-  - The agent's full reasoning trace (planner output, tool calls, tool outputs)
-  - The agent's final answer
-  - Ground-truth values for this synthetic test case (when available)
+You receive the DATA description, the user's question, the plan, every tool call with its
+result, and the final answer. The tool results are correct. A program has already
+checked that each number in the answer occurs in them, so do not check
+arithmetic. Judge what the program cannot see:
 
-Score the agent on a 1-5 scale across the following dimensions.
+  1. answers_question: does it answer what was asked? If the outcome is a
+     clarifying question, was it needed, i.e. is the size of a change missing that
+     the data cannot supply? If it is "out of scope", is it really?
+  2. right_figures: is each key figure used for the thing it belongs to (baseline
+     or scenario, the right customer, category, month, loss or gain)? Did the tool
+     calls model what the user described?
+  3. sound_advice: does the conclusion follow from the figures, with a warning
+     where runway is under the safety threshold, and without invented facts?
 
-STANDARD RUBRIC
-  1. instruction_adherence  -- did the agent address the user's actual question?
-  2. reasoning_transparency -- is the trace legible and logical?
-  3. hallucination_check    -- are all numeric claims backed by tool output?
+Verdict:
+  PASS     all three hold. Missing polish or detail is no reason to withhold it.
+  PARTIAL  the main figure and direction are right, but something the user would
+           want corrected is wrong or missing.
+  FAIL     the main figure, the direction of cash or the conclusion is wrong, or the
+           question is not answered.
 
-CUSTOM DOMAIN RUBRIC
-  4. calculation_accuracy   -- is the runway figure within +/-5% of ground truth
-                               (or 'n/a' if the case has no ground truth)?
-  5. scenario_completeness  -- "Required scenarios" are listed as
-                               scenarios_to_compare in the PLANNER OUTPUT section
-                               below. Count how many appear in the <answer> Numbers
-                               block with an explicit runway figure.
-                               Score = min(5, ceil(found/required * 5)).
-                               If required=0, grade holistically.
-  6. risk_disclosure        -- Check the <answer> Risks block for these items:
-                               AR_VARIANCE, CUSTOMER_CONCENTRATION,
-                               ONE_TIME_EXPENSE, SEASONALITY,
-                               RUNWAY_BELOW_THRESHOLD.
-                               Score 5 if >= 2 present, 3 if exactly 1, 1 if none.
-                               Cite the exact phrase(s) found.
-
-For EACH score you MUST cite the specific trace step (e.g. "Executor tool_call #2"
-or "Final <answer> Numbers block") that justifies the score. Do NOT award full
-marks without a citation.
-
-Return output as VALID JSON ONLY (no prose outside the JSON) matching this schema:
+Return VALID JSON ONLY:
 {
-  "instruction_adherence":  {"score": 1-5, "citation": "..."},
-  "reasoning_transparency": {"score": 1-5, "citation": "..."},
-  "hallucination_check":    {"score": 1-5, "citation": "..."},
-  "calculation_accuracy":   {"score": 1-5, "citation": "..."},
-  "scenario_completeness":  {"score": 1-5, "citation": "..."},
-  "risk_disclosure":        {"score": 1-5, "citation": "..."},
-  "overall_verdict": "PASS" | "PARTIAL" | "FAIL",
-  "notes": "one-sentence summary"
+  "answers_question": {"ok": true | false, "why": "..."},
+  "right_figures":    {"ok": true | false, "why": "..."},
+  "sound_advice":     {"ok": true | false, "why": "..."},
+  "verdict": "PASS" | "PARTIAL" | "FAIL",
+  "note": "one plain sentence for the user"
 }
 """.strip()
+
+@dataclass(frozen=True)
+class DataContext:
+    """What the agents are told about the database, read from the database."""
+    first_day: str
+    last_day: str
+    text: str
+
+    @classmethod
+    def from_db(cls, conn: sqlite3.Connection) -> "DataContext":
+        first = conn.execute("SELECT MIN(issue_date) FROM invoices").fetchone()[0]
+        last = conn.execute("SELECT MAX(snapshot_date) FROM cash_snapshots").fetchone()[0]
+        cats = [r[0] for r in conn.execute("SELECT DISTINCT category FROM expenses ORDER BY 1")]
+        return cls(first, last, (
+            f"DATA\n  Period covered: {first} to {last}. Today is {last}: \"now\" and "
+            f"\"current\" mean this date, and nothing later has happened yet.\n"
+            f"  Biggest customer: {biggest_customer(conn)[0]}.\n"
+            f"  Expense categories: {', '.join(cats)}."))
 
 # ----------------------------------------------------------------------------
 # Planner
@@ -307,12 +331,13 @@ def run_planner(
     cost: CostTracker,
     model: str = PLANNER_MODEL,
     max_tokens: int = 1024,
+    data: DataContext | None = None,
 ) -> dict:
     t0 = time.time()
     resp = client.messages.create(
         model=model,
         max_tokens=max_tokens,
-        system=[{"type": "text", "text": PLANNER_SYSTEM_V3,
+        system=[{"type": "text", "text": PLANNER_SYSTEM_V4 + (f"\n\n{data.text}" if data else ""),
                  "cache_control": {"type": "ephemeral"}}],
         messages=[{"role": "user", "content": user_question}],
     )
@@ -332,26 +357,21 @@ def run_planner(
     return plan
 
 def _parse_plan_json(text: str) -> dict:
-    # Tolerate JSON wrapped in code fences.
-    s = text.strip()
-    if s.startswith("```"):
-        s = s.strip("`")
-        if s.startswith("json"):
-            s = s[4:]
-        s = s.strip()
-    try:
-        return json.loads(s)
-    except Exception:
-        # Best-effort: find first { and last }
-        i, j = s.find("{"), s.rfind("}")
-        if i != -1 and j != -1 and j > i:
-            try:
-                return json.loads(s[i:j+1])
-            except Exception:
-                pass
+    plan = _parse_json(text)
+    if plan is None or plan.get("action") not in ("execute", "clarify", "out_of_scope"):
         return {"action": "execute", "rationale": "fallback (planner JSON unparseable)",
                 "steps": [{"tool": "synthesize", "intent": "answer best-effort"}],
                 "_unparseable": text[:1000]}
+    return plan
+
+def _parse_json(text: str) -> dict | None:
+    """The JSON object in a model reply, also when fenced or wrapped in prose."""
+    i, j = text.find("{"), text.rfind("}")
+    try:
+        obj = json.loads(text[i:j + 1])
+    except ValueError:
+        return None
+    return obj if isinstance(obj, dict) else None
 
 # ----------------------------------------------------------------------------
 # Executor (drives the tool_use loop)
@@ -366,16 +386,21 @@ def run_executor(
     cost: CostTracker,
     guardrails: Guardrails,
     model: str = EXECUTOR_MODEL,
-    max_tokens: int = 1500,
+    max_tokens: int = 2000,
+    data: DataContext | None = None,
+    messages: list[dict] | None = None,
+    tool_log: list[dict] | None = None,
 ) -> dict:
     """Run the tool_use loop until the executor produces a final answer or
-    a guardrail trips. Returns {"final_text": ..., "stopped_reason": ...}."""
+    a guardrail trips. Returns final_text, stopped_reason, iterations, and the
+    messages and tool_log, which can be passed in again to continue the run."""
 
-    user_msg = (
-        f"USER QUESTION:\n{user_question}\n\n"
-        f"PLANNER OUTPUT (JSON):\n{json.dumps(plan, indent=2)}"
-    )
-    messages: list[dict] = [{"role": "user", "content": user_msg}]
+    system = EXECUTOR_SYSTEM_V4 + (f"\n\n{data.text}" if data else "")
+    tool_log = [] if tool_log is None else tool_log
+    if messages is None:
+        messages = [{"role": "user", "content": (
+            f"USER QUESTION:\n{user_question}\n\n"
+            f"PLANNER OUTPUT (JSON):\n{json.dumps(plan, indent=2)}")}]
     iterations = 0
     stop_reason = None
     final_text = ""
@@ -400,7 +425,7 @@ def run_executor(
             r = client.messages.create(
                 model=model,
                 max_tokens=max_tokens,
-                system=[{"type": "text", "text": EXECUTOR_SYSTEM_V3,
+                system=[{"type": "text", "text": system,
                          "cache_control": {"type": "ephemeral"}}],
                 messages=synth_msgs,
             )
@@ -441,7 +466,7 @@ def run_executor(
         resp = client.messages.create(
             model=model,
             max_tokens=max_tokens,
-            system=[{"type": "text", "text": EXECUTOR_SYSTEM_V3,
+            system=[{"type": "text", "text": system,
                      "cache_control": {"type": "ephemeral"}}],
             tools=TOOL_SCHEMAS,
             messages=messages,
@@ -458,6 +483,7 @@ def run_executor(
 
         if resp.stop_reason == "end_turn":
             final_text = _extract_text(resp.content)
+            messages.append({"role": "assistant", "content": final_text or "(empty)"})
             stop_reason = "end_turn"
             break
 
@@ -485,8 +511,10 @@ def run_executor(
                 else:
                     payload = result
 
+                tool_log.append({"tool": name, "input": tool_input, "result": payload})
                 trace.add("tool_result",
                           tool=name,
+                          is_error=payload.get("status") == "error",
                           tool_use_id=block.id,
                           latency_s=round(tool_dt, 3),
                           result_preview=_preview(payload))
@@ -509,7 +537,8 @@ def run_executor(
 
     trace.add("answer", stopped_reason=stop_reason, iterations=iterations,
               final_text=final_text)
-    return {"final_text": final_text, "stopped_reason": stop_reason, "iterations": iterations}
+    return {"final_text": final_text, "stopped_reason": stop_reason, "iterations": iterations,
+            "messages": messages, "tool_log": tool_log}
 
 def _extract_text(blocks) -> str:
     parts = []
@@ -535,6 +564,72 @@ def _preview(payload: dict, max_chars: int = 600) -> str:
     return s if len(s) <= max_chars else s[:max_chars] + "...<truncated>"
 
 # ----------------------------------------------------------------------------
+# Number check with one repair, and the judge
+# ----------------------------------------------------------------------------
+
+def answer_part(final_text: str) -> str:
+    """What the user sees: the inside of <answer>, or everything without one."""
+    m = re.search(r"<answer>(.*?)(?:</answer>|$)", final_text, re.S)
+    return (m.group(1) if m else final_text).strip()
+
+def check_and_repair(client, conn, user_question: str, plan: dict, ex: dict, trace: Trace,
+                     cost: CostTracker, guardrails: Guardrails, data: DataContext) -> tuple[dict, dict]:
+    """Check the answer in code; if it fails, send it back once. Returns the
+    executor result to use and its check, with what the first draft failed on."""
+    window = (data.first_day, data.last_day)
+    check = check_answer(user_question, answer_part(ex["final_text"]), ex["tool_log"], window)
+    trace.add("check", stage="draft", ok=check["ok"], unmatched=check["unmatched"],
+              direction_conflicts=check["direction_conflicts"])
+    first_draft = {"ok": check["ok"], "text": ex["final_text"], "unmatched": check["unmatched"],
+                   "direction_conflicts": check["direction_conflicts"]}
+    if not check["ok"] and ex["stopped_reason"] == "end_turn":
+        messages = ex["messages"] + [{"role": "user", "content": repair_request(check)}]
+        try:
+            again = run_executor(client, conn, user_question, plan, trace, cost, guardrails,
+                                 data=data, messages=messages, tool_log=ex["tool_log"])
+        except Exception as e:
+            trace.add("error", stage="repair", message=str(e))
+        else:
+            recheck = check_answer(user_question, answer_part(again["final_text"]),
+                                   again["tool_log"], window)
+            # Keep the draft if the second try is not a complete answer.
+            if _classify_success(again["final_text"], again["stopped_reason"])[0]:
+                ex, check = again, recheck
+            trace.add("check", stage="repair", ok=check["ok"], unmatched=check["unmatched"],
+                      direction_conflicts=check["direction_conflicts"])
+    check["first_draft"] = first_draft
+    return ex, check
+
+def run_judge(client, user_question: str, plan: dict, tool_log: list[dict], final_text: str,
+              trace: Trace, cost: CostTracker, data: DataContext,
+              model: str = JUDGE_MODEL, max_tokens: int = 700) -> dict:
+    """Grade the finished answer. Never raises: a missing verdict is a verdict."""
+    calls = "\n\n".join(
+        f"#{i} {c['tool']}({json.dumps(c['input'])})\n{json.dumps(c['result'], default=str)}"
+        for i, c in enumerate(tool_log, 1)) or "(none)"
+    t0 = time.time()
+    try:
+        resp = client.messages.create(
+            model=model, max_tokens=max_tokens,
+            system=[{"type": "text", "text": JUDGE_SYSTEM_V4,
+                     "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": (
+                f"{data.text}\n\nUSER QUESTION:\n{user_question}\n\nPLAN:\n{json.dumps(plan)}\n\n"
+                f"TOOL CALLS AND RESULTS:\n{calls}\n\nFINAL ANSWER:\n{final_text}\n\n"
+                "Return the JSON verdict only.")}],
+        )
+        cost.record_call(model, resp.usage.input_tokens, resp.usage.output_tokens, time.time() - t0)
+        verdict = _parse_json(_extract_text(resp.content)) or {}
+    except Exception as e:
+        trace.add("error", stage="judge", message=str(e))
+        verdict = {"error": str(e)}
+    if verdict.get("verdict") not in ("PASS", "PARTIAL", "FAIL"):
+        verdict = {"verdict": "UNAVAILABLE", "note": "The reviewer gave no usable verdict.", **{
+            k: v for k, v in verdict.items() if k == "error"}}
+    trace.add("judge", model=model, **verdict)
+    return verdict
+
+# ----------------------------------------------------------------------------
 # Public entry point: run a single task end-to-end
 # ----------------------------------------------------------------------------
 
@@ -550,6 +645,9 @@ class TaskResult:
     cost: CostTracker
     success: bool
     success_reason: str
+    tool_log: list[dict] = field(default_factory=list)
+    check: dict = field(default_factory=dict)
+    verdict: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -561,6 +659,9 @@ class TaskResult:
             "iterations": self.iterations,
             "success": self.success,
             "success_reason": self.success_reason,
+            "tool_log": self.tool_log,
+            "check": self.check,
+            "verdict": self.verdict,
             "trace": self.trace.to_dict(),
             "cost": self.cost.snapshot(),
         }
@@ -571,58 +672,58 @@ def run_task(
     user_question: str,
     guardrails: Guardrails | None = None,
     task_id: str | None = None,
+    on_event: Callable[[dict], None] | None = None,
 ) -> TaskResult:
-    """End-to-end: planner -> executor -> structured TaskResult."""
+    """End-to-end: planner -> executor -> check and repair -> judge.
+
+    on_event receives every trace step as it happens; "final" carries the answer
+    for the user, and "judge" follows it."""
     guardrails = guardrails or Guardrails()
     task_id = task_id or uuid.uuid4().hex[:8]
-    trace = Trace(task_id=task_id, user_question=user_question)
+    trace = Trace(task_id=task_id, user_question=user_question, on_event=on_event)
     cost = CostTracker()
+    data = DataContext.from_db(conn)
+
+    def result(plan, text, stopped, iterations=0, success=False, reason="", **extra) -> TaskResult:
+        trace.finished_at = time.time()
+        return TaskResult(task_id, user_question, plan, text, stopped, iterations,
+                          trace, cost, success, reason, **extra)
 
     try:
-        plan = run_planner(client, user_question, trace, cost)
+        plan = run_planner(client, user_question, trace, cost, data=data)
     except Exception as e:
         trace.add("error", stage="planner", message=str(e))
-        trace.finished_at = time.time()
-        return TaskResult(task_id, user_question, {"action": "error"}, f"Planner failed: {e}",
-                          "planner_error", 0, trace, cost, False, "planner_exception")
+        return result({"action": "error"}, f"Planner failed: {e}", "planner_error",
+                      reason="planner_exception")
 
-    if plan.get("action") == "clarify":
-        qs = plan.get("clarifying_questions", [])
-        text = "<clarify>\n" + "\n".join(f"- {q}" for q in qs) + "\n</clarify>"
-        trace.add("answer", stopped_reason="clarify", iterations=0, final_text=text)
-        trace.finished_at = time.time()
-        return TaskResult(task_id, user_question, plan, text, "clarify",
-                          0, trace, cost, True, "clarify_appropriate")
+    action = plan["action"]
+    if action in ("clarify", "out_of_scope"):
+        body = ("\n".join(f"- {q}" for q in plan.get("clarifying_questions") or [])
+                if action == "clarify" else plan.get("out_of_scope_reason") or "")
+        text = f"<{action}>\n{body}\n</{action}>"
+        tool_log, iterations = [], 0
+        success, reason = bool(body), f"{action}_by_planner"
+        stopped = action
+        check = check_answer(user_question, body, [], (data.first_day, data.last_day))
+    else:
+        try:
+            ex = run_executor(client, conn, user_question, plan, trace, cost, guardrails, data=data)
+        except Exception as e:
+            trace.add("error", stage="executor", message=str(e))
+            return result(plan, f"Executor failed: {e}", "executor_error", reason="executor_exception")
+        ex, check = check_and_repair(client, conn, user_question, plan, ex, trace, cost, guardrails, data)
+        text, stopped = ex["final_text"], ex["stopped_reason"]
+        tool_log, iterations = ex["tool_log"], ex["iterations"]
+        success, reason = _classify_success(text, stopped)
 
-    if plan.get("action") == "out_of_scope":
-        text = f"<out_of_scope>\n{plan.get('out_of_scope_reason','')}\n</out_of_scope>"
-        trace.add("answer", stopped_reason="out_of_scope", iterations=0, final_text=text)
-        trace.finished_at = time.time()
-        return TaskResult(task_id, user_question, plan, text, "out_of_scope",
-                          0, trace, cost, True, "out_of_scope_appropriate")
-
-    try:
-        ex = run_executor(client, conn, user_question, plan, trace, cost, guardrails)
-    except Exception as e:
-        trace.add("error", stage="executor", message=str(e))
-        trace.finished_at = time.time()
-        return TaskResult(task_id, user_question, plan, f"Executor failed: {e}",
-                          "executor_error", 0, trace, cost, False, "executor_exception")
-
-    success, success_reason = _classify_success(ex["final_text"], ex["stopped_reason"])
-    trace.finished_at = time.time()
-    return TaskResult(
-        task_id=task_id,
-        user_question=user_question,
-        plan=plan,
-        final_text=ex["final_text"],
-        stopped_reason=ex["stopped_reason"],
-        iterations=ex["iterations"],
-        trace=trace,
-        cost=cost,
-        success=success,
-        success_reason=success_reason,
-    )
+    trace.add("final", action=action, text=text, stopped_reason=stopped, success=success,
+              check={k: check[k] for k in ("ok", "checked", "matched", "unmatched",
+                                           "assumptions", "direction_conflicts")},
+              questions=plan.get("clarifying_questions") or [],
+              reason=plan.get("out_of_scope_reason") or "")
+    verdict = run_judge(client, user_question, plan, tool_log, text, trace, cost, data)
+    return result(plan, text, stopped, iterations, success, reason,
+                  tool_log=tool_log, check=check, verdict=verdict)
 
 def _classify_success(final_text: str, stopped_reason: str) -> tuple[bool, str]:
     if stopped_reason == "end_turn" and "<answer>" in final_text and "</answer>" in final_text:

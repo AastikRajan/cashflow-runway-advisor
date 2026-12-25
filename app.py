@@ -19,9 +19,8 @@ import os
 import threading
 import uuid
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, AsyncGenerator
 
-from anthropic import Anthropic
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,25 +28,19 @@ from pydantic import BaseModel
 
 from agent.data import generate
 from agent.tools import calculate_runway, simulate_scenario
-from agent.orchestrator import (
-    Guardrails, Trace, CostTracker, TaskResult,
-    run_planner, run_executor,
-    PLANNER_SYSTEM_V3, EXECUTOR_SYSTEM_V3,
-    _classify_success,
-)
+from agent.orchestrator import APP_GUARDRAILS, make_client, run_task
 
 # ---------------------------------------------------------------------------
 # Shared state (created once on startup)
 # ---------------------------------------------------------------------------
-_client: Anthropic | None = None
+_client = None        # Anthropic API client, or `claude -p` (see make_client)
 _conn = None          # sqlite3.Connection — synthetic OrbitSaaS DB
 _baseline: dict = {}  # cached runway snapshot for /api/status
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _client, _conn, _baseline
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    _client = Anthropic(api_key=api_key) if api_key else Anthropic()
+    _client = make_client()
     ds = generate()
     _conn = ds.to_sqlite()
     _baseline = _compute_baseline()
@@ -70,7 +63,9 @@ def _compute_baseline() -> dict:
     sc = simulate_scenario(_conn, "hire", {"salary_annual": 140_000})
     return {
         "runway_months": r.get("runway_months"),
-        "monthly_net_burn": r.get("monthly_net_burn"),
+        "cash_direction": r.get("cash_direction"),
+        "monthly_cash_loss": r.get("monthly_cash_loss"),
+        "monthly_cash_gain": r.get("monthly_cash_gain"),
         "cash_balance": r.get("cash_balance"),
         "below_safety_threshold": r.get("below_safety_threshold"),
         "hire_140k_runway": sc.get("scenario", {}).get("runway_months"),
@@ -82,7 +77,6 @@ def _compute_baseline() -> dict:
 
 def _run_agent_thread(
     question: str,
-    guardrails: Guardrails,
     task_id: str,
     event_queue: asyncio.Queue,
     loop: asyncio.AbstractEventLoop,
@@ -92,47 +86,25 @@ def _run_agent_thread(
     def push(event: dict) -> None:
         loop.call_soon_threadsafe(event_queue.put_nowait, event)
 
-    # Instrument Trace so every .add() fires a push()
-    class StreamTrace(Trace):
-        def add(self, kind: str, **payload: Any) -> None:
-            super().add(kind, **payload)
-            push({"type": kind, **_safe_payload(payload)})
-
-    cost = CostTracker()
-    trace = StreamTrace(task_id=task_id, user_question=question)
+    def on_event(event: dict) -> None:
+        kind = event["type"]
+        if kind == "answer":        # a draft; the checked text comes as "final"
+            return
+        if kind == "final":
+            event["type"] = {"execute": "answer"}.get(event["action"], event["action"])
+        push(_safe_payload(event))
 
     try:
-        plan = run_planner(_client, question, trace, cost)
-        action = plan.get("action", "execute")
-
-        if action == "clarify":
+        res = run_task(_client, _conn, question, APP_GUARDRAILS, task_id, on_event)
+        if res.stopped_reason not in ("planner_error", "executor_error"):
+            snap = res.cost.snapshot()
             push({
-                "type": "clarify",
-                "questions": plan.get("clarifying_questions", []),
+                "type": "done",
+                "cost_usd": round(snap["total_cost_usd"], 5),
+                "input_tokens": snap["total_input_tokens"],
+                "output_tokens": snap["total_output_tokens"],
+                "latency_s": round(snap["inference_seconds"] + snap["tool_seconds"], 2),
             })
-        elif action == "out_of_scope":
-            push({
-                "type": "out_of_scope",
-                "reason": plan.get("out_of_scope_reason", ""),
-            })
-        else:
-            ex = run_executor(_client, _conn, question, plan, trace, cost, guardrails)
-            success, _ = _classify_success(ex["final_text"], ex["stopped_reason"])
-            push({
-                "type": "answer",
-                "text": ex["final_text"],
-                "stopped_reason": ex["stopped_reason"],
-                "success": success,
-            })
-
-        snap = cost.snapshot()
-        push({
-            "type": "done",
-            "cost_usd": round(snap["total_cost_usd"], 5),
-            "input_tokens": snap["total_input_tokens"],
-            "output_tokens": snap["total_output_tokens"],
-            "latency_s": round(snap["inference_seconds"] + snap["tool_seconds"], 2),
-        })
     except Exception as exc:
         push({"type": "error", "message": str(exc)})
     finally:
@@ -158,25 +130,16 @@ async def _stream_events(question: str) -> AsyncGenerator:
     loop = asyncio.get_event_loop()
     q: asyncio.Queue = asyncio.Queue()
     task_id = uuid.uuid4().hex[:8]
-    # Web frontend uses more generous guardrails than the notebook so a single
-    # exploratory question can branch through several scenarios without truncating.
-    guardrails = Guardrails(
-        max_iterations=14,
-        max_total_tokens=180_000,
-        max_wall_seconds=180.0,
-        tool_timeout_s=15.0,
-    )
-
     t = threading.Thread(
         target=_run_agent_thread,
-        args=(question, guardrails, task_id, q, loop),
+        args=(question, task_id, q, loop),
         daemon=True,
     )
     t.start()
 
     while True:
         try:
-            event = await asyncio.wait_for(q.get(), timeout=120.0)
+            event = await asyncio.wait_for(q.get(), timeout=160.0)
         except asyncio.TimeoutError:
             yield f"data: {json.dumps({'type': 'error', 'message': 'timeout'})}\n\n"
             break
@@ -184,9 +147,6 @@ async def _stream_events(question: str) -> AsyncGenerator:
             break
         yield f"data: {json.dumps(event)}\n\n"
 
-
-# Fix missing AsyncGenerator import
-from typing import AsyncGenerator
 
 # ---------------------------------------------------------------------------
 # Routes
