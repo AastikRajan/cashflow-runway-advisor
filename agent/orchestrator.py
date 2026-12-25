@@ -598,8 +598,9 @@ def check_and_repair(client, conn, user_question: str, plan: dict, ex: dict, tra
               direction_conflicts=check["direction_conflicts"])
     first_draft = {"ok": check["ok"], "text": ex["final_text"], "unmatched": check["unmatched"],
                    "direction_conflicts": check["direction_conflicts"]}
-    if not check["ok"] and ex["stopped_reason"] == "end_turn":
-        messages = ex["messages"] + [{"role": "user", "content": repair_request(check)}]
+    has_block = _classify_success(ex["final_text"], ex["stopped_reason"])[0]
+    if ex["stopped_reason"] == "end_turn" and not (check["ok"] and has_block):
+        messages = ex["messages"] + [{"role": "user", "content": repair_request(check, has_block)}]
         try:
             again = run_executor(client, conn, user_question, plan, trace, cost, guardrails,
                                  data=data, messages=messages, tool_log=ex["tool_log"])

@@ -56,6 +56,11 @@ def test_second_failure_is_shown_as_unverified(conn):
     assert not r.check["ok"] and final["check"]["unmatched"][0]["text"] == "9.99 months"
 
 
+def test_answer_without_its_block_is_sent_back(conn):
+    r = run_task(FakeClient(PLAN, CALL, "What salary?", GOOD, VERDICT), conn, "Runway?")
+    assert r.success and "6.48" in r.final_text
+
+
 def test_unusable_verdict_does_not_break_the_answer(conn):
     r = run_task(FakeClient(PLAN, CALL, GOOD, "no json"), conn, "Runway?")
     assert r.success and r.verdict["verdict"] == "UNAVAILABLE"

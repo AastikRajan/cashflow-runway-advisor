@@ -74,6 +74,7 @@ def test_later_hire_is_counted_from_its_start(losing):
     r = simulate_scenario(losing, "delay_hire", {"salary_annual": 140_000, "delay_months": 3})
     cash, loss = 220778.18, 34073.23
     assert r["scenario"]["runway_months"] == pytest.approx(3 + (cash - 3 * loss) / (loss + 140_000 / 12), abs=.01)
+    assert "0.76 months LONGER than hiring now" in r["change_in_words"]
     assert r["runway_months_if_hired_now"] < r["scenario"]["runway_months"] < 6.48
 
 

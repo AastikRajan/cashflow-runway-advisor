@@ -168,6 +168,8 @@ def _as_facts(key: str, value: float, source: str, group: str) -> list[Fact]:
 def collect_facts(question: str, tool_log: list[dict]) -> tuple[list[Fact], list[Fact]]:
     """(facts, values the model chose itself), from the question and tool results."""
     facts = [Fact(c.value, c.kind, "question", "question") for c in find_numbers(question)]
+    facts += [Fact(_WORDS[w], "any", "question") for w in re.findall(r"[a-z]+", question.lower())
+              if w in _WORDS]                                   # "two engineers"
     chosen: list[Fact] = []
 
     def known(value: float) -> bool:
@@ -232,7 +234,7 @@ def _derived(facts: list[Fact]) -> Iterable[Fact]:
     def D(value, kind, how):
         return Fact(abs(value), kind, how, derived=True)
 
-    given = [f for f in facts if f.source == "question"]
+    given = [f for f in facts if f.group == "question"]
     for f in given:
         if f.kind in ("money", "any") and f.value >= 1000:
             yield D(f.value / 12, "money", f"{f.value:,.0f} / 12")
@@ -389,9 +391,12 @@ def check_answer(question: str, answer: str, tool_log: list[dict],
         "claims": [asdict(c) for c in claims],
     }
 
-def repair_request(check: dict) -> str:
+def repair_request(check: dict, has_answer_block: bool = True) -> str:
     """The message that sends a failed answer back to the executor."""
     lines = ["CHECK FAILED. A program compared your answer with the tool results."]
+    if not has_answer_block:
+        lines.append("There is no <answer>...</answer> block. Answer now, as far as the data goes, "
+                     "and say in it what else you would need to know.")
     if check["unmatched"]:
         lines.append("These numbers or dates have no source in them:")
         lines += [f'  - {c["text"]}   in "...{c["context"]}..."' for c in check["unmatched"]]

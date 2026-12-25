@@ -392,7 +392,13 @@ def simulate_scenario(
     )
     if action == "delay_hire":
         now = simulate_scenario(conn, "hire", {k: v for k, v in params.items() if k != "delay_months"})
-        result["runway_months_if_hired_now"] = now["scenario"]["runway_months"]
+        now_months = now["scenario"]["runway_months"]
+        result["runway_months_if_hired_now"] = now_months
+        if s is not None and now_months is not None:
+            result["change_in_words"] = (
+                f"Waiting makes runway {s - now_months:.2f} months LONGER than hiring now "
+                f"({s:.2f} against {now_months:.2f}). Compared with not hiring at all, "
+                + result["change_in_words"] + ".")
     return _ok(**result)
 
 def _change_in_words(change: float | None, scenario: dict) -> str:
