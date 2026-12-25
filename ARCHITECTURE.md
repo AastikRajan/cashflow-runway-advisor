@@ -51,6 +51,8 @@ Three layers of defense, each independently sufficient:
 
 ## 5. Architecture Diagram
 
+The judge runs in the evaluation notebook, not in the web app. The web app also uses higher limits than those in ADR-4: 14 turns, 180,000 tokens, 180 seconds, 15 seconds per tool.
+
 ```mermaid
 flowchart TD
     U[User question] --> P[Planner Agent<br/>Sonnet 4.6]
