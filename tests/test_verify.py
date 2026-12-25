@@ -125,5 +125,10 @@ def test_marketing_30_is_not_a_date():
     assert [c.text for c in find_numbers("Cut marketing 30% by Mar 30, 2026.")] == ["30%"]
 
 
+def test_comparison_in_words_is_a_source(conn):
+    log = run(conn, ("simulate_scenario", {"action": "delay_hire", "params": {"salary_annual": 140_000, "delay_months": 3}}))
+    assert bad("Waiting buys 0.76 months over hiring now.", log) == []
+
+
 def test_labels_and_counts_are_not_figures():
     assert find_numbers("In Q3 2026, on 2026-04-30, ISO9001 and v2 matter.") == []

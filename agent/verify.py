@@ -205,7 +205,8 @@ def collect_facts(question: str, tool_log: list[dict]) -> tuple[list[Fact], list
             for key, value in _numbers_in(flat):
                 if round(abs(value), 2) not in own:
                     facts += _as_facts(key, value, f"{tool}.{key}", f"{group}:{key}")
-        for text in (result.get("description", ""), (result.get("growth_risk") or {}).get("note", ""),
+        for text in (result.get("description", ""), result.get("change_in_words", ""),
+                     (result.get("growth_risk") or {}).get("note", ""),
                      (result.get("scenario") or {}).get("summary", "")):
             for c in find_numbers(text):
                 if round(c.value, 2) not in own:
